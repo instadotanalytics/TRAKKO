@@ -9,21 +9,43 @@ const allowedStatuses = [
   "cancelled",
 ];
 
-// Public: Create demo request
+// ======================================
+// PUBLIC: CREATE DEMO REQUEST
+// ======================================
+
 const createDemoRequest = asyncHandler(async (req, res) => {
   const {
     name,
     email,
     phone,
     company,
+    industry,
     employees,
+    date,
+    time,
     message,
   } = req.body;
 
-  if (!name || !email || !phone || !company) {
+  if (
+    !name?.trim() ||
+    !email?.trim() ||
+    !phone?.trim() ||
+    !company?.trim() ||
+    !industry ||
+    !employees
+  ) {
     return res.status(400).json({
       success: false,
-      message: "Name, email, phone and company are required.",
+      message: "Please fill in all required fields.",
+    });
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(email.trim())) {
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid email address.",
     });
   }
 
@@ -32,26 +54,42 @@ const createDemoRequest = asyncHandler(async (req, res) => {
     email: email.trim().toLowerCase(),
     phone: phone.trim(),
     company: company.trim(),
-    employees: employees || "",
+    industry,
+    employees,
+    date: date || "",
+    time: time || "",
     message: message?.trim() || "",
     status: "new",
     source: "website",
     ipAddress: req.ip,
   });
 
-  res.status(201).json({
+  console.log(
+    "New Demo Request Saved:",
+    demoRequest._id
+  );
+
+  return res.status(201).json({
     success: true,
-    message: "Demo request submitted successfully.",
+    message:
+      "Your demo request has been submitted successfully. Our team will contact you soon.",
     data: {
       demoRequestId: demoRequest._id,
     },
   });
 });
 
-// Admin: Get all demo requests
+// ======================================
+// ADMIN: GET ALL DEMO REQUESTS
+// ======================================
+
 const getDemoRequests = asyncHandler(async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+
+  const limit = Math.min(
+    100,
+    Math.max(1, Number(req.query.limit) || 10)
+  );
 
   const search = String(req.query.search || "").trim();
   const status = String(req.query.status || "").trim();
@@ -70,7 +108,10 @@ const getDemoRequests = asyncHandler(async (req, res) => {
   }
 
   if (search) {
-    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escapedSearch = search.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
 
     filter.$or = [
       { name: { $regex: escapedSearch, $options: "i" } },
@@ -103,7 +144,10 @@ const getDemoRequests = asyncHandler(async (req, res) => {
   });
 });
 
-// Admin: Get one request
+// ======================================
+// ADMIN: GET SINGLE DEMO REQUEST
+// ======================================
+
 const getDemoRequestById = asyncHandler(async (req, res) => {
   const request = await DemoRequest.findById(req.params.id);
 
@@ -120,7 +164,10 @@ const getDemoRequestById = asyncHandler(async (req, res) => {
   });
 });
 
-// Admin: Update request
+// ======================================
+// ADMIN: UPDATE DEMO REQUEST
+// ======================================
+
 const updateDemoRequest = asyncHandler(async (req, res) => {
   const { status, adminNotes } = req.body;
 
@@ -133,13 +180,21 @@ const updateDemoRequest = asyncHandler(async (req, res) => {
 
   const update = {};
 
-  if (status) update.status = status;
-  if (adminNotes !== undefined) update.adminNotes = adminNotes;
+  if (status) {
+    update.status = status;
+  }
+
+  if (adminNotes !== undefined) {
+    update.adminNotes = adminNotes;
+  }
 
   const request = await DemoRequest.findByIdAndUpdate(
     req.params.id,
     { $set: update },
-    { new: true, runValidators: true }
+    {
+      new: true,
+      runValidators: true,
+    }
   );
 
   if (!request) {
@@ -156,9 +211,14 @@ const updateDemoRequest = asyncHandler(async (req, res) => {
   });
 });
 
-// Admin: Delete request
+// ======================================
+// ADMIN: DELETE DEMO REQUEST
+// ======================================
+
 const deleteDemoRequest = asyncHandler(async (req, res) => {
-  const request = await DemoRequest.findByIdAndDelete(req.params.id);
+  const request = await DemoRequest.findByIdAndDelete(
+    req.params.id
+  );
 
   if (!request) {
     return res.status(404).json({

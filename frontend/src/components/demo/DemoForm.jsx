@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Send, CalendarDays, User, Mail, Phone, Building2 } from "lucide-react";
+import {
+  Send,
+  CalendarDays,
+  User,
+  Mail,
+  Phone,
+  Building2,
+} from "lucide-react";
+
+import { submitDemoRequest } from "../../services/demoService";
 
 const initialForm = {
   name: "",
@@ -15,10 +24,13 @@ const initialForm = {
 
 const DemoForm = () => {
   const [formData, setFormData] = useState(initialForm);
+
   const [status, setStatus] = useState({
     type: "",
     message: "",
   });
+
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -28,22 +40,72 @@ const DemoForm = () => {
       [name]: value,
     }));
 
-    setStatus({ type: "", message: "" });
+    setStatus({
+      type: "",
+      message: "",
+    });
   };
+
+  // ======================================
+  // SUBMIT DEMO REQUEST
+  // ======================================
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Backend API integration will be added later.
-    console.log("Demo Request:", formData);
+    if (loading) return;
 
-    setStatus({
-      type: "success",
-      message:
-        "Your demo request has been submitted in this frontend demo. Backend integration is pending.",
-    });
+    try {
+      setLoading(true);
 
-    setFormData(initialForm);
+      setStatus({
+        type: "",
+        message: "",
+      });
+
+      const payload = {
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone.trim(),
+        company: formData.company.trim(),
+        industry: formData.industry,
+        employees: formData.employees,
+        date: formData.date,
+        time: formData.time,
+        message: formData.message.trim(),
+      };
+
+      const response = await submitDemoRequest(payload);
+
+      if (!response.success) {
+        throw new Error(
+          response.message || "Unable to submit demo request."
+        );
+      }
+
+      setStatus({
+        type: "success",
+        message:
+          response.message ||
+          "Your demo request has been submitted successfully. Our team will contact you soon.",
+      });
+
+      setFormData(initialForm);
+
+    } catch (error) {
+      console.error("Demo Request Error:", error);
+
+      setStatus({
+        type: "error",
+        message:
+          error.response?.data?.message ||
+          error.message ||
+          "Something went wrong. Please try again.",
+      });
+
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputClass =
@@ -56,8 +118,11 @@ const DemoForm = () => {
     <section id="demo-form" className="section-padding bg-[#F7FAFC]">
       <div className="container-custom">
         <div className="grid lg:grid-cols-2 gap-14 items-start">
-          {/* Left Content */}
+
+          {/* LEFT CONTENT */}
+
           <div className="lg:sticky lg:top-28">
+
             <span className="text-[#0CA6B7] font-semibold">
               Request Your Demo
             </span>
@@ -80,21 +145,31 @@ const DemoForm = () => {
                 "Discuss relevant product capabilities",
               ].map((item, index) => (
                 <div key={item} className="flex items-center gap-4">
+
                   <div className="w-9 h-9 shrink-0 rounded-full bg-cyan-100 flex items-center justify-center text-[#0CA6B7] font-bold">
                     {index + 1}
                   </div>
 
-                  <span className="text-[#536B89]">{item}</span>
+                  <span className="text-[#536B89]">
+                    {item}
+                  </span>
+
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Form */}
+          {/* FORM */}
+
           <div className="bg-white border border-[#E5EAF0] rounded-3xl p-7 md:p-9 shadow-sm">
+
             <div className="mb-7">
+
               <div className="w-14 h-14 rounded-xl bg-cyan-50 flex items-center justify-center">
-                <CalendarDays size={28} className="text-[#0CA6B7]" />
+                <CalendarDays
+                  size={28}
+                  className="text-[#0CA6B7]"
+                />
               </div>
 
               <h3 className="text-2xl font-bold text-[#111827] mt-5">
@@ -104,10 +179,14 @@ const DemoForm = () => {
               <p className="text-[#536B89] mt-2">
                 Fill in the form below.
               </p>
+
             </div>
+
+            {/* SUCCESS / ERROR MESSAGE */}
 
             {status.message && (
               <div
+                role="alert"
                 className={`p-4 rounded-xl mb-6 text-sm ${
                   status.type === "success"
                     ? "bg-green-50 text-green-700 border border-green-200"
@@ -119,9 +198,13 @@ const DemoForm = () => {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Name */}
+
+              {/* NAME */}
+
               <div>
-                <label className={labelClass}>Full Name *</label>
+                <label className={labelClass}>
+                  Full Name *
+                </label>
 
                 <div className="relative">
                   <User
@@ -133,6 +216,7 @@ const DemoForm = () => {
                     type="text"
                     name="name"
                     required
+                    maxLength={100}
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="Enter your full name"
@@ -141,9 +225,12 @@ const DemoForm = () => {
                 </div>
               </div>
 
-              {/* Email */}
+              {/* EMAIL */}
+
               <div>
-                <label className={labelClass}>Business Email *</label>
+                <label className={labelClass}>
+                  Business Email *
+                </label>
 
                 <div className="relative">
                   <Mail
@@ -163,9 +250,12 @@ const DemoForm = () => {
                 </div>
               </div>
 
-              {/* Phone */}
+              {/* PHONE */}
+
               <div>
-                <label className={labelClass}>Phone Number *</label>
+                <label className={labelClass}>
+                  Phone Number *
+                </label>
 
                 <div className="relative">
                   <Phone
@@ -177,6 +267,7 @@ const DemoForm = () => {
                     type="tel"
                     name="phone"
                     required
+                    maxLength={20}
                     value={formData.phone}
                     onChange={handleChange}
                     placeholder="Enter your phone number"
@@ -185,9 +276,12 @@ const DemoForm = () => {
                 </div>
               </div>
 
-              {/* Company */}
+              {/* COMPANY */}
+
               <div>
-                <label className={labelClass}>Company Name *</label>
+                <label className={labelClass}>
+                  Company Name *
+                </label>
 
                 <div className="relative">
                   <Building2
@@ -199,6 +293,7 @@ const DemoForm = () => {
                     type="text"
                     name="company"
                     required
+                    maxLength={150}
                     value={formData.company}
                     onChange={handleChange}
                     placeholder="Enter your company name"
@@ -207,9 +302,12 @@ const DemoForm = () => {
                 </div>
               </div>
 
-              {/* Industry */}
+              {/* INDUSTRY */}
+
               <div>
-                <label className={labelClass}>Industry *</label>
+                <label className={labelClass}>
+                  Industry *
+                </label>
 
                 <select
                   name="industry"
@@ -218,7 +316,10 @@ const DemoForm = () => {
                   onChange={handleChange}
                   className={inputClass}
                 >
-                  <option value="">Select your industry</option>
+                  <option value="">
+                    Select your industry
+                  </option>
+
                   <option value="IT & Technology">IT & Technology</option>
                   <option value="Manufacturing">Manufacturing</option>
                   <option value="Retail">Retail</option>
@@ -231,7 +332,8 @@ const DemoForm = () => {
                 </select>
               </div>
 
-              {/* Employee Count */}
+              {/* EMPLOYEES */}
+
               <div>
                 <label className={labelClass}>
                   Number of Employees *
@@ -244,7 +346,10 @@ const DemoForm = () => {
                   onChange={handleChange}
                   className={inputClass}
                 >
-                  <option value="">Select employee count</option>
+                  <option value="">
+                    Select employee count
+                  </option>
+
                   <option value="1-10">1 - 10</option>
                   <option value="11-50">11 - 50</option>
                   <option value="51-100">51 - 100</option>
@@ -255,9 +360,12 @@ const DemoForm = () => {
                 </select>
               </div>
 
-              {/* Preferred Date */}
+              {/* PREFERRED DATE */}
+
               <div>
-                <label className={labelClass}>Preferred Demo Date</label>
+                <label className={labelClass}>
+                  Preferred Demo Date
+                </label>
 
                 <input
                   type="date"
@@ -269,9 +377,12 @@ const DemoForm = () => {
                 />
               </div>
 
-              {/* Preferred Time */}
+              {/* PREFERRED TIME */}
+
               <div>
-                <label className={labelClass}>Preferred Time</label>
+                <label className={labelClass}>
+                  Preferred Time
+                </label>
 
                 <select
                   name="time"
@@ -279,14 +390,18 @@ const DemoForm = () => {
                   onChange={handleChange}
                   className={inputClass}
                 >
-                  <option value="">Select preferred time</option>
+                  <option value="">
+                    Select preferred time
+                  </option>
+
                   <option value="Morning">Morning</option>
                   <option value="Afternoon">Afternoon</option>
                   <option value="Evening">Evening</option>
                 </select>
               </div>
 
-              {/* Message */}
+              {/* MESSAGE */}
+
               <div>
                 <label className={labelClass}>
                   Additional Requirements
@@ -295,6 +410,7 @@ const DemoForm = () => {
                 <textarea
                   name="message"
                   rows="4"
+                  maxLength={3000}
                   value={formData.message}
                   onChange={handleChange}
                   placeholder="Tell us about your workforce requirements..."
@@ -302,11 +418,21 @@ const DemoForm = () => {
                 />
               </div>
 
+              {/* SUBMIT BUTTON */}
+
               <button
                 type="submit"
-                className="primary-btn w-full flex items-center justify-center gap-2"
+                disabled={loading}
+                className="primary-btn w-full flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Request Demo <Send size={18} />
+                {loading ? (
+                  "Submitting..."
+                ) : (
+                  <>
+                    Request Demo
+                    <Send size={18} />
+                  </>
+                )}
               </button>
 
               <p className="text-xs text-[#536B89] text-center leading-6">
@@ -314,10 +440,6 @@ const DemoForm = () => {
                 your demo request.
               </p>
 
-              <p className="text-xs text-[#536B89] text-center">
-                Frontend demo only. Backend storage and email notifications
-                are pending.
-              </p>
             </form>
           </div>
         </div>

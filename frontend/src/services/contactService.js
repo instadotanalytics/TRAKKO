@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000/api";
 
 const contactAPI = axios.create({
   baseURL: `${API_URL}/contact`,
@@ -10,41 +11,51 @@ const contactAPI = axios.create({
   },
 });
 
-// Attach admin JWT
-contactAPI.interceptors.request.use((config) => {
-  const token = localStorage.getItem("trakko_admin_token");
+// Admin Authentication
+contactAPI.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("trakko_admin_token");
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
 
-  return config;
-});
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-// Public contact form submission
+// Public Contact Submission
 export const submitContactForm = async (formData) => {
-  const response = await axios.post(
-    `${API_URL}/contact`,
-    formData
-  );
+  const response = await contactAPI.post("/", formData);
 
   return response.data;
 };
 
-// Admin: fetch contacts
+// Admin: Get Contacts
 export const getContacts = async (params = {}) => {
   const response = await contactAPI.get("/", { params });
+
   return response.data.data;
 };
 
-// Admin: update contact
+// Admin: Get Single Contact
+export const getContactById = async (id) => {
+  const response = await contactAPI.get(`/${id}`);
+
+  return response.data.data.contact;
+};
+
+// Admin: Update Contact
 export const updateContact = async (id, data) => {
   const response = await contactAPI.patch(`/${id}`, data);
+
   return response.data;
 };
 
-// Admin: delete contact
+// Admin: Delete Contact
 export const deleteContact = async (id) => {
   const response = await contactAPI.delete(`/${id}`);
+
   return response.data;
 };
