@@ -66,7 +66,8 @@ const SolutionsHero = () => {
   useEffect(() => {
     if (
       isPaused ||
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      (typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
     ) {
       return undefined;
     }
@@ -86,7 +87,7 @@ const SolutionsHero = () => {
   const ActiveIcon = activeSolution.icon;
 
   return (
-    <section className="relative overflow-hidden bg-white pb-12 pt-9 sm:pb-16 sm:pt-10 lg:pb-18 lg:pt-10">
+    <section className="relative overflow-hidden bg-white pb-12 pt-9 sm:pb-14 sm:pt-10 lg:pb-14 lg:pt-9">
       {/* Background Decorations */}
       <div
         className="pointer-events-none absolute -right-32 -top-20 h-96 w-96 rounded-full bg-[#0CA6B7]/5 blur-3xl"
@@ -98,7 +99,7 @@ const SolutionsHero = () => {
       />
 
       <div className="container-custom relative z-10">
-        <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12">
+        <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
           {/* Left Content */}
           <div className="min-w-0 w-full">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#BCE9EC] bg-[#F0FBFC] px-4 py-1.5 text-xs font-semibold text-[#0CA6B7] sm:text-sm">
@@ -106,7 +107,7 @@ const SolutionsHero = () => {
               TRAKKO Business Solutions
             </span>
 
-            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[#111827] sm:text-4xl lg:text-5xl">
+            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[#111827] sm:text-4xl lg:mt-3.5 lg:text-[42px]">
               Workforce Solutions
               <span className="relative block w-fit text-[#0CA6B7]">
                 Designed Around
@@ -128,18 +129,18 @@ const SolutionsHero = () => {
               Your Business
             </h1>
 
-            <p className="mt-4 max-w-xl text-sm leading-7 text-[#536B89] sm:text-base sm:leading-8">
+            <p className="mt-4 max-w-xl text-sm leading-7 text-[#536B89] sm:text-base sm:leading-8 lg:mt-3.5 lg:leading-7">
               Every business manages its workforce differently. TRAKKO brings
               employee management, attendance, payroll, field tracking and
               reporting together to support your everyday business operations.
             </p>
 
-            {/* Benefits: 1 per row on Mobile, 2 per row on Desktop */}
-            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
+            {/* Benefits: 1 per row on Mobile (original), 2 per row on Desktop */}
+            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:mt-4 lg:gap-2.5">
               {benefits.map((item) => (
                 <div
                   key={item}
-                  className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#E5EAF0] bg-[#F8FAFC] px-3.5 py-2.5 sm:py-3"
+                  className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#E5EAF0] bg-[#F8FAFC] px-3.5 py-2.5 sm:py-3 lg:py-2.5"
                 >
                   <CheckCircle2
                     size={17}
@@ -153,18 +154,21 @@ const SolutionsHero = () => {
             </div>
 
             {/* Buttons: Same row on Mobile & Desktop */}
-            <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-4">
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-4 lg:mt-6">
               <a
                 href="/book-a-demo"
-                className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0CA6B7] px-3 py-3.5 text-[13px] font-semibold text-white shadow-lg shadow-[#0CA6B7]/20 transition hover:-translate-y-0.5 hover:bg-[#098C9B] sm:gap-2 sm:px-7 sm:py-4 sm:text-sm"
+                className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0CA6B7] px-3 py-3.5 text-[13px] font-semibold text-white shadow-lg shadow-[#0CA6B7]/20 transition hover:-translate-y-0.5 hover:bg-[#098C9B] sm:gap-2 sm:px-7 sm:py-4 sm:text-sm lg:px-6 lg:py-3.5"
               >
                 Find Your Solution
-                <ArrowRight size={16} className="shrink-0 sm:h-[18px] sm:w-[18px]" />
+                <ArrowRight
+                  size={16}
+                  className="shrink-0 sm:h-[18px] sm:w-[18px]"
+                />
               </a>
 
               <a
                 href="/contact"
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-xl border border-[#DCE5ED] bg-white px-3 py-3.5 text-[13px] font-semibold text-[#111827] transition hover:border-[#0CA6B7] hover:bg-[#F0FBFC] hover:text-[#0CA6B7] sm:px-7 sm:py-4 sm:text-sm"
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-xl border border-[#DCE5ED] bg-white px-3 py-3.5 text-[13px] font-semibold text-[#111827] transition hover:border-[#0CA6B7] hover:bg-[#F0FBFC] hover:text-[#0CA6B7] sm:px-7 sm:py-4 sm:text-sm lg:px-6 lg:py-3.5"
               >
                 Talk to Our Team
               </a>
@@ -182,9 +186,9 @@ const SolutionsHero = () => {
               aria-hidden="true"
             />
 
-            <div className="relative w-full min-w-0 overflow-hidden rounded-3xl border border-[#E5EAF0] bg-white p-5 shadow-2xl shadow-slate-200/70 sm:p-6">
+            <div className="relative w-full min-w-0 overflow-hidden rounded-3xl border border-[#E5EAF0] bg-white p-5 shadow-2xl shadow-slate-200/70 sm:p-6 lg:p-5">
               {/* Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-[#E5EAF0] pb-4">
+              <div className="flex items-center justify-between gap-3 border-b border-[#E5EAF0] pb-4 lg:pb-3.5">
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#0CA6B7]">
                     Business Solutions
@@ -200,7 +204,7 @@ const SolutionsHero = () => {
               </div>
 
               {/* Compact 2x2 Interactive Solution Tiles */}
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-3.5 lg:gap-2.5">
                 {solutionCards.map((card) => {
                   const Icon = card.icon;
                   const isActive = card.id === selectedId;
@@ -212,7 +216,7 @@ const SolutionsHero = () => {
                       onClick={() => setSelectedId(card.id)}
                       onMouseEnter={() => setSelectedId(card.id)}
                       aria-pressed={isActive}
-                      className={`group flex min-w-0 items-start gap-3 rounded-2xl border p-3.5 text-left transition-all duration-200 sm:p-4 ${
+                      className={`group flex min-w-0 items-start gap-3 rounded-2xl border p-3.5 text-left transition-all duration-200 sm:p-4 lg:p-3.5 ${
                         isActive
                           ? "border-[#0CA6B7] bg-[#F2FCFD] shadow-sm ring-1 ring-[#0CA6B7]/20"
                           : "border-[#E5EAF0] bg-[#F8FAFC] hover:border-[#BCE9EC] hover:bg-white"
@@ -244,7 +248,7 @@ const SolutionsHero = () => {
               </div>
 
               {/* Dark Ocean-Teal Live Solution Highlight */}
-              <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#06343B] via-[#052B31] to-[#031F24] p-4 sm:p-5">
+              <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#06343B] via-[#052B31] to-[#031F24] p-4 sm:p-5 lg:mt-3.5 lg:p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10B8C9] text-white">
@@ -265,7 +269,7 @@ const SolutionsHero = () => {
                   </span>
                 </div>
 
-                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 lg:mt-3 lg:pt-2.5">
                   <div>
                     <h4 className="text-xs font-bold sm:text-sm">
                       <span className="text-white" style={{ color: "#FFFFFF" }}>

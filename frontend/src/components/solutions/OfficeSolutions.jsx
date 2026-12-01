@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Building2,
   Users,
@@ -96,11 +96,13 @@ const features = [
 const OfficeSolutions = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const previewRef = useRef(null);
 
   useEffect(() => {
     if (
       isPaused ||
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      (typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
     ) {
       return undefined;
     }
@@ -114,6 +116,29 @@ const OfficeSolutions = () => {
 
   const activeFeature = features[activeIndex];
   const ActiveIcon = activeFeature.icon;
+  const progressPercent = ((activeIndex + 1) / features.length) * 100;
+
+  const handleCardClick = (index) => {
+    setActiveIndex(index);
+
+    // On mobile, smoothly center the Dark Spotlight card if it has scrolled out of view
+    if (
+      typeof window !== "undefined" &&
+      window.innerWidth < 1024 &&
+      previewRef.current
+    ) {
+      const rect = previewRef.current.getBoundingClientRect();
+      const isFullyVisible =
+        rect.top >= 72 && rect.bottom <= window.innerHeight - 16;
+
+      if (!isFullyVisible) {
+        previewRef.current.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }
+    }
+  };
 
   const handlePrev = () => {
     setActiveIndex((prev) => (prev - 1 + features.length) % features.length);
@@ -124,7 +149,7 @@ const OfficeSolutions = () => {
   };
 
   return (
-    <section className="bg-[#F7FAFC] py-14 lg:py-16">
+    <section className="overflow-x-hidden bg-[#F7FAFC] py-14 lg:py-16">
       <div className="container-custom">
         {/* Centered Header */}
         <div className="mx-auto mb-9 max-w-3xl text-center lg:mb-10">
@@ -151,11 +176,14 @@ const OfficeSolutions = () => {
           className="grid items-stretch gap-5 lg:grid-cols-[0.85fr_1.15fr] lg:gap-6"
         >
           {/* Left: Dark Ocean-Teal Live Spotlight */}
-          <div className="flex min-w-0 w-full flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-[#06343B] via-[#052B31] to-[#031F24] p-5 shadow-xl shadow-slate-300/40 sm:p-6">
+          <div
+            ref={previewRef}
+            className="flex min-w-0 w-full scroll-mt-24 flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-[#06343B] via-[#052B31] to-[#031F24] p-5 shadow-xl shadow-slate-300/40 sm:p-6"
+          >
             <div>
               {/* Top Meta + Controls */}
               <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-[#7CE7F2]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#14C8D8]/35 bg-[#10B8C9]/15 px-3 py-1 text-xs font-semibold text-[#7CE7F2]">
                   {activeFeature.number} / 0{features.length} &middot;{" "}
                   {activeFeature.tag}
                 </span>
@@ -198,7 +226,7 @@ const OfficeSolutions = () => {
               </p>
 
               {/* Frosted Live Snapshot Card */}
-              <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm">
+              <div className="mt-4 rounded-2xl border border-[#14C8D8]/25 bg-white/[0.07] p-4 backdrop-blur-sm">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#5EEAD4]">
                   {activeFeature.statLabel}
                 </p>
@@ -223,6 +251,14 @@ const OfficeSolutions = () => {
                     </div>
                   ))}
                 </div>
+
+                {/* Progress Bar */}
+                <div className="mt-3.5 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#10B8C9] to-[#5EEAD4] transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
               </div>
             </div>
 
@@ -241,8 +277,8 @@ const OfficeSolutions = () => {
             </div>
           </div>
 
-          {/* Right: 2x3 Interactive Multi-Tone Feature Cards */}
-          <div className="grid min-w-0 w-full grid-cols-1 gap-3.5 sm:grid-cols-2">
+          {/* Right: 2-per-row on BOTH Mobile & Desktop */}
+          <div className="grid min-w-0 w-full grid-cols-2 gap-2.5 sm:gap-3.5">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               const isActive = index === activeIndex;
@@ -251,29 +287,29 @@ const OfficeSolutions = () => {
                 <button
                   key={feature.title}
                   type="button"
-                  onClick={() => setActiveIndex(index)}
+                  onClick={() => handleCardClick(index)}
                   onMouseEnter={() => setActiveIndex(index)}
                   aria-pressed={isActive}
-                  className={`group flex min-w-0 w-full flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-200 sm:p-4.5 ${
+                  className={`group flex min-w-0 w-full flex-col justify-between rounded-2xl border p-3 text-left transition-all duration-200 sm:p-4.5 ${
                     isActive
                       ? "border-[#0CA6B7] bg-white shadow-lg shadow-[#0CA6B7]/10 ring-1 ring-[#0CA6B7]/15"
                       : "border-[#E5EAF0] bg-white hover:-translate-y-0.5 hover:border-[#BCE9EC] hover:shadow-md"
                   }`}
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 w-full">
+                    <div className="flex items-center justify-between gap-1.5 sm:gap-2">
                       <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:h-10 sm:w-10 sm:rounded-xl ${
                           isActive
                             ? "bg-[#0CA6B7] text-white"
                             : `${feature.iconBg} ${feature.iconText}`
                         }`}
                       >
-                        <Icon size={19} />
+                        <Icon size={16} className="sm:h-[19px] sm:w-[19px]" />
                       </div>
 
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider sm:px-2.5 sm:text-[10px] ${
                           isActive
                             ? "bg-[#EAF9FA] text-[#0CA6B7]"
                             : "bg-[#F8FAFC] text-[#8493A7]"
@@ -283,11 +319,11 @@ const OfficeSolutions = () => {
                       </span>
                     </div>
 
-                    <h3 className="mt-3 text-[15px] font-bold text-[#111827] sm:text-base">
+                    <h3 className="mt-2.5 break-words text-[13px] font-bold leading-snug text-[#111827] sm:mt-3 sm:text-base">
                       {feature.title}
                     </h3>
 
-                    <p className="mt-1 text-xs leading-5 text-[#536B89]">
+                    <p className="mt-1 break-words text-[11px] leading-4 text-[#536B89] sm:text-xs sm:leading-5">
                       {feature.description}
                     </p>
                   </div>
