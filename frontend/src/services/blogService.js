@@ -4,11 +4,13 @@ import axios from "axios";
 // API CONFIGURATION
 // ======================================
 
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-).replace(/\/+$/, "");
+const API_URL = import.meta.env.VITE_API_URL;
 
-const BLOG_API_URL = `${API_URL}/blogs`;
+if (!API_URL) {
+  throw new Error("VITE_API_URL is not configured in environment variables.");
+}
+
+const BLOG_API_URL = `${API_URL.replace(/\/+$/, "")}/blogs`;
 
 // ======================================
 // PUBLIC BLOG API
@@ -58,7 +60,6 @@ blogAdminAPI.interceptors.request.use(
 
 blogAdminAPI.interceptors.response.use(
   (response) => response,
-
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem("trakko_admin_token");
@@ -78,10 +79,7 @@ blogAdminAPI.interceptors.response.use(
 // ======================================
 
 export const getPublicBlogs = async (params = {}) => {
-  const response = await publicBlogAPI.get("/", {
-    params,
-  });
-
+  const response = await publicBlogAPI.get("/", { params });
   return response.data.data;
 };
 
@@ -106,10 +104,7 @@ export const getPublicBlogBySlug = async (slug) => {
 // ======================================
 
 export const getAdminBlogs = async (params = {}) => {
-  const response = await blogAdminAPI.get("/admin", {
-    params,
-  });
-
+  const response = await blogAdminAPI.get("/admin", { params });
   return response.data.data;
 };
 
@@ -123,7 +118,6 @@ export const getAdminBlogById = async (id) => {
   }
 
   const response = await blogAdminAPI.get(`/admin/${id}`);
-
   return response.data.data.blog;
 };
 
@@ -132,11 +126,7 @@ export const getAdminBlogById = async (id) => {
 // ======================================
 
 export const createBlog = async (blogData) => {
-  const response = await blogAdminAPI.post(
-    "/admin",
-    blogData
-  );
-
+  const response = await blogAdminAPI.post("/admin", blogData);
   return response.data.data.blog;
 };
 
@@ -149,11 +139,7 @@ export const updateBlog = async (id, blogData) => {
     throw new Error("Blog ID is required.");
   }
 
-  const response = await blogAdminAPI.put(
-    `/admin/${id}`,
-    blogData
-  );
-
+  const response = await blogAdminAPI.put(`/admin/${id}`, blogData);
   return response.data.data.blog;
 };
 
@@ -167,7 +153,6 @@ export const deleteBlog = async (id) => {
   }
 
   const response = await blogAdminAPI.delete(`/admin/${id}`);
-
   return response.data;
 };
 
@@ -186,12 +171,8 @@ export const uploadBlogImage = async (imageFile) => {
   }
 
   const formData = new FormData();
-
-  // Backend multer expects field name: image
   formData.append("image", imageFile);
 
-  // Do not manually set Content-Type.
-  // Axios/browser will automatically add multipart boundary.
   const response = await blogAdminAPI.post(
     "/admin/upload-image",
     formData
