@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -59,45 +59,16 @@ const highlights = [
 
 const IndustriesHero = () => {
   const [activeId, setActiveId] = useState("corporate");
-  const [isPaused, setIsPaused] = useState(false);
-
-  useEffect(() => {
-    if (
-      isPaused ||
-      (typeof window !== "undefined" &&
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-    ) {
-      return undefined;
-    }
-
-    const timer = setInterval(() => {
-      setActiveId((prev) => {
-        const idx = industries.findIndex((item) => item.id === prev);
-        return industries[(idx + 1) % industries.length].id;
-      });
-    }, 3600);
-
-    return () => clearInterval(timer);
-  }, [activeId, isPaused]);
 
   const activeIndustry =
     industries.find((item) => item.id === activeId) || industries[0];
   const ActiveIcon = activeIndustry.icon;
 
   return (
-    <section className="relative overflow-x-hidden bg-white pb-10 pt-8 sm:pb-12 sm:pt-10 lg:pb-14 lg:pt-10">
-      {/* Subtle Ambient Glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-28 -top-20 h-80 w-80 rounded-full bg-[#0CA6B7]/5 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-20 -left-28 h-80 w-80 rounded-full bg-[#1688B5]/5 blur-3xl"
-      />
-
+    <section className="bg-white pb-10 pt-8 sm:pb-12 sm:pt-10 lg:pb-14 lg:pt-10">
       <div className="container-custom relative z-10">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
+          
           {/* Left Content */}
           <div className="min-w-0 w-full">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#BCE9EC] bg-[#F0FBFC] px-3.5 py-1 text-xs font-semibold text-[#0CA6B7] sm:px-4 sm:py-1.5 sm:text-sm">
@@ -150,7 +121,7 @@ const IndustriesHero = () => {
               ))}
             </div>
 
-            {/* Action Buttons: Side-by-Side on Mobile & Desktop */}
+            {/* Action Buttons */}
             <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-3.5">
               <a
                 href="/book-a-demo"
@@ -159,7 +130,6 @@ const IndustriesHero = () => {
                 Book a Demo
                 <ArrowRight size={16} className="shrink-0" />
               </a>
-
               <a
                 href="/contact"
                 className="outline-btn inline-flex items-center justify-center whitespace-nowrap text-xs sm:text-sm"
@@ -169,18 +139,10 @@ const IndustriesHero = () => {
             </div>
           </div>
 
-          {/* Right Interactive Industries Overview */}
-          <div
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            className="relative min-w-0 w-full"
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-6 -right-6 h-48 w-48 rounded-full bg-[#0CA6B7]/10 blur-3xl"
-            />
-
+          {/* Right Interactive Industries Overview (Compact & Clean) */}
+          <div className="relative min-w-0 w-full">
             <div className="relative overflow-hidden rounded-3xl border border-[#E5EAF0] bg-white p-4 shadow-xl shadow-slate-200/70 sm:p-5">
+              
               {/* Card Header */}
               <div className="flex items-center justify-between gap-3 border-b border-[#E5EAF0] pb-3.5">
                 <div className="min-w-0">
@@ -198,7 +160,7 @@ const IndustriesHero = () => {
                 </span>
               </div>
 
-              {/* Compact 2x2 Industry Grid (Mobile & Desktop) */}
+              {/* Compact 2x2 Grid */}
               <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:gap-3">
                 {industries.map((item) => {
                   const Icon = item.icon;
@@ -209,7 +171,6 @@ const IndustriesHero = () => {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveId(item.id)}
-                      onMouseEnter={() => setActiveId(item.id)}
                       aria-pressed={isActive}
                       className={`group flex min-w-0 flex-col items-start rounded-2xl border p-3 text-left transition-all duration-200 sm:p-3.5 ${
                         isActive
@@ -227,7 +188,6 @@ const IndustriesHero = () => {
                         >
                           <Icon size={18} />
                         </div>
-
                         <span
                           className={`h-2 w-2 shrink-0 rounded-full transition-colors ${
                             isActive ? "bg-[#0CA6B7]" : "bg-[#DCE5ED]"
@@ -246,8 +206,8 @@ const IndustriesHero = () => {
                 })}
               </div>
 
-              {/* Ocean-Teal Live Industry Spotlight */}
-              <div className="mt-3.5 rounded-2xl bg-gradient-to-br from-[#06343B] via-[#052B31] to-[#031F24] p-3.5 sm:p-4">
+              {/* Ocean-Teal Live Industry Spotlight (No Scroll, Fixed Height) */}
+              <div className="mt-3.5 flex min-h-[100px] flex-col justify-center rounded-2xl bg-gradient-to-br from-[#06343B] via-[#052B31] to-[#031F24] p-3.5 sm:p-4">
                 <div className="flex items-start gap-3">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B8C9] text-white">
                     <ActiveIcon size={18} />
@@ -261,31 +221,11 @@ const IndustriesHero = () => {
                     </p>
                   </div>
                 </div>
-
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                  <span className="text-[11px] text-[#9BC0C6]">
-                    Illustrative industry categories.
-                  </span>
-
-                  <div className="flex items-center gap-1.5">
-                    {industries.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setActiveId(item.id)}
-                        aria-label={`Select ${item.name}`}
-                        className={`h-1.5 rounded-full transition-all ${
-                          item.id === activeId
-                            ? "w-5 bg-[#14C8D8]"
-                            : "w-1.5 bg-white/25 hover:bg-white/50"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
               </div>
+
             </div>
           </div>
+          
         </div>
       </div>
     </section>
