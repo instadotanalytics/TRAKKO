@@ -28,7 +28,7 @@ app.use(
   cors({
     origin: process.env.CLIENT_URL
       ? process.env.CLIENT_URL.split(",").map((url) => url.trim())
-      : "http://localhost:5173",
+      : "https://trakko-lv07.onrender.com",
     credentials: true,
   })
 );
