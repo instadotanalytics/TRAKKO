@@ -13,10 +13,10 @@ const {
   authorize,
 } = require("../middleware/auth.middleware");
 
-// Public subscription
+// Public: Newsletter subscription
 router.post("/", subscribeNewsletter);
 
-// Protected admin routes
+// Protected: Admin newsletter management
 router.get(
   "/",
   protect,

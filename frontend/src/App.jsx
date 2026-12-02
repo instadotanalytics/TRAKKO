@@ -10,13 +10,11 @@ function App() {
       <ScrollToTop />
 
       <Routes>
-
         {/* Public Website */}
         <Route path="/*" element={<AppRoutes />} />
 
         {/* Admin Panel */}
         <Route path="/admin/*" element={<AdminRoutes />} />
-
       </Routes>
     </>
   );

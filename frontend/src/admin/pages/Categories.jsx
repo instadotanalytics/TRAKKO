@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
@@ -8,6 +8,7 @@ import {
   FolderOpen,
   CheckCircle,
   FileText,
+  RefreshCw,
 } from "lucide-react";
 
 import AdminStatsCard from "../components/AdminStatsCard";
@@ -15,48 +16,12 @@ import AdminTable from "../components/AdminTable";
 import Badge from "../../components/common/Badge";
 import ConfirmModal from "../../components/common/ConfirmModal";
 
-const initialCategories = [
-  {
-    id: 1,
-    name: "HR Management",
-    slug: "hr-management",
-    description: "Articles related to human resource management.",
-    status: "Active",
-    blogs: 8,
-  },
-  {
-    id: 2,
-    name: "Attendance",
-    slug: "attendance",
-    description: "Attendance tracking and workforce time management.",
-    status: "Active",
-    blogs: 5,
-  },
-  {
-    id: 3,
-    name: "Payroll",
-    slug: "payroll",
-    description: "Payroll processing, salary and compliance articles.",
-    status: "Active",
-    blogs: 6,
-  },
-  {
-    id: 4,
-    name: "Workforce Management",
-    slug: "workforce-management",
-    description: "Workforce planning and employee productivity.",
-    status: "Active",
-    blogs: 4,
-  },
-  {
-    id: 5,
-    name: "Employee Management",
-    slug: "employee-management",
-    description: "Employee lifecycle and people management.",
-    status: "Inactive",
-    blogs: 2,
-  },
-];
+import {
+  getCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory as deleteCategoryAPI,
+} from "../../services/categoryService";
 
 const emptyForm = {
   name: "",
@@ -65,9 +30,34 @@ const emptyForm = {
   status: "Active",
 };
 
+const generateSlug = (value = "") => {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+};
+
+const getErrorMessage = (error) => {
+  return (
+    error?.response?.data?.message ||
+    error?.message ||
+    "Something went wrong. Please try again."
+  );
+};
+
 const Categories = () => {
-  const [categories, setCategories] = useState(initialCategories);
+  const [categories, setCategories] = useState([]);
+
   const [search, setSearch] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const [pageError, setPageError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
@@ -76,133 +66,157 @@ const Categories = () => {
   const [formData, setFormData] = useState(emptyForm);
   const [error, setError] = useState("");
 
+  // FETCH CATEGORIES FROM DATABASE
+  const fetchCategories = useCallback(async () => {
+    try {
+      setLoading(true);
+      setPageError("");
+
+      const result = await getCategories();
+
+      setCategories(Array.isArray(result) ? result : []);
+    } catch (err) {
+      setPageError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  // REAL DATABASE STATS
   const activeCount = categories.filter(
-    (category) => category.status === "Active"
+    (category) => category.isActive
   ).length;
 
-  const totalBlogs = categories.reduce(
-    (total, category) => total + category.blogs,
-    0
-  );
+  const inactiveCount = categories.length - activeCount;
 
+  // SEARCH
   const filteredCategories = useMemo(() => {
-    return categories.filter((category) => {
-      const searchText = search.toLowerCase();
+    const searchText = search.toLowerCase().trim();
 
+    return categories.filter((category) => {
       return (
-        category.name.toLowerCase().includes(searchText) ||
-        category.slug.toLowerCase().includes(searchText) ||
-        category.description.toLowerCase().includes(searchText)
+        category.name?.toLowerCase().includes(searchText) ||
+        category.slug?.toLowerCase().includes(searchText) ||
+        category.description?.toLowerCase().includes(searchText)
       );
     });
   }, [categories, search]);
 
-  const generateSlug = (value) => {
-    return value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-");
-  };
-
+  // ADD MODAL
   const openAddModal = () => {
     setEditingCategory(null);
     setFormData(emptyForm);
     setError("");
+    setSuccessMessage("");
     setIsModalOpen(true);
   };
 
+  // EDIT MODAL
   const openEditModal = (category) => {
     setEditingCategory(category);
 
     setFormData({
-      name: category.name,
-      slug: category.slug,
-      description: category.description,
-      status: category.status,
+      name: category.name || "",
+      slug: category.slug || "",
+      description: category.description || "",
+      status: category.isActive ? "Active" : "Inactive",
     });
 
     setError("");
+    setSuccessMessage("");
     setIsModalOpen(true);
   };
 
+  // CLOSE MODAL
   const closeModal = () => {
+    if (saving) return;
+
     setIsModalOpen(false);
     setEditingCategory(null);
     setFormData(emptyForm);
     setError("");
   };
 
+  // FORM CHANGE
   const handleChange = (event) => {
     const { name, value } = event.target;
 
     setFormData((previous) => ({
       ...previous,
       [name]: value,
-      ...(name === "name" && !editingCategory
+      ...(name === "name"
         ? { slug: generateSlug(value) }
         : {}),
     }));
   };
 
-  const handleSubmit = (event) => {
+  // CREATE / UPDATE CATEGORY
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setSuccessMessage("");
 
-    if (!formData.name.trim() || !formData.slug.trim()) {
-      setError("Category name and slug are required.");
+    if (!formData.name.trim()) {
+      setError("Category name is required.");
       return;
     }
 
-    const duplicateSlug = categories.some(
-      (category) =>
-        category.slug === formData.slug &&
-        category.id !== editingCategory?.id
-    );
+    const payload = {
+      name: formData.name.trim(),
+      description: formData.description.trim(),
+      isActive: formData.status === "Active",
+    };
 
-    if (duplicateSlug) {
-      setError("This category slug already exists.");
-      return;
+    try {
+      setSaving(true);
+
+      if (editingCategory) {
+        await updateCategory(editingCategory._id, payload);
+        setSuccessMessage("Category updated successfully.");
+      } else {
+        await createCategory(payload);
+        setSuccessMessage("Category created successfully.");
+      }
+
+      setIsModalOpen(false);
+      setEditingCategory(null);
+      setFormData(emptyForm);
+
+      await fetchCategories();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
-
-    if (editingCategory) {
-      setCategories((previous) =>
-        previous.map((category) =>
-          category.id === editingCategory.id
-            ? {
-                ...category,
-                ...formData,
-              }
-            : category
-        )
-      );
-    } else {
-      setCategories((previous) => [
-        ...previous,
-        {
-          id: Date.now(),
-          ...formData,
-          blogs: 0,
-        },
-      ]);
-    }
-
-    closeModal();
   };
 
-  const handleDelete = () => {
-    if (!deleteCategory) return;
+  // DELETE CATEGORY
+  const handleDelete = async () => {
+    if (!deleteCategory?._id) return;
 
-    setCategories((previous) =>
-      previous.filter(
-        (category) => category.id !== deleteCategory.id
-      )
-    );
+    try {
+      setDeleting(true);
+      setPageError("");
+      setSuccessMessage("");
 
-    setDeleteCategory(null);
+      await deleteCategoryAPI(deleteCategory._id);
+
+      setDeleteCategory(null);
+      setSuccessMessage("Category deleted successfully.");
+
+      await fetchCategories();
+    } catch (err) {
+      setPageError(getErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
   };
 
+  // TABLE COLUMNS
   const columns = [
     {
       key: "name",
@@ -219,6 +233,7 @@ const Categories = () => {
         </div>
       ),
     },
+
     {
       key: "description",
       label: "Description",
@@ -228,25 +243,25 @@ const Categories = () => {
         </p>
       ),
     },
+
     {
-      key: "blogs",
-      label: "Blogs",
+      key: "createdAt",
+      label: "Created",
       render: (row) => (
-        <span className="font-semibold text-[#111827]">
-          {row.blogs}
+        <span className="text-sm text-[#536B89]">
+          {row.createdAt
+            ? new Date(row.createdAt).toLocaleDateString("en-IN")
+            : "—"}
         </span>
       ),
     },
+
     {
       key: "status",
       label: "Status",
       render: (row) => (
-        <Badge
-          variant={
-            row.status === "Active" ? "success" : "warning"
-          }
-        >
-          {row.status}
+        <Badge variant={row.isActive ? "success" : "warning"}>
+          {row.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
     },
@@ -255,17 +270,8 @@ const Categories = () => {
   return (
     <div className="space-y-7">
 
-      {/* Demo Notice */}
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-        <p className="text-xs font-medium text-amber-800">
-          Preview Mode: Category records are illustrative demo data.
-          Changes are temporary and are not saved to MongoDB.
-        </p>
-      </div>
-
-      {/* Header */}
+      {/* HEADER */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
         <div>
           <h2 className="text-2xl font-extrabold text-[#111827]">
             Categories Management
@@ -283,40 +289,56 @@ const Categories = () => {
           <Plus size={18} />
           Add Category
         </button>
-
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+      {/* SUCCESS MESSAGE */}
+      {successMessage && (
+        <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+          {successMessage}
+        </div>
+      )}
 
+      {/* ERROR MESSAGE */}
+      {pageError && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+          <p className="text-sm text-red-600">{pageError}</p>
+
+          <button
+            onClick={fetchCategories}
+            className="shrink-0 text-sm font-semibold text-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* STATS */}
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <AdminStatsCard
           title="Total Categories"
-          value={categories.length}
+          value={loading ? "..." : categories.length}
           icon={FolderOpen}
-          description="Preview records"
+          description="Total database records"
         />
 
         <AdminStatsCard
           title="Active Categories"
-          value={activeCount}
+          value={loading ? "..." : activeCount}
           icon={CheckCircle}
-          description="Preview records"
+          description="Currently active"
         />
 
         <AdminStatsCard
-          title="Blogs in Categories"
-          value={totalBlogs}
+          title="Inactive Categories"
+          value={loading ? "..." : inactiveCount}
           icon={FileText}
-          description="Illustrative count"
+          description="Currently inactive"
         />
-
       </div>
 
-      {/* Search */}
+      {/* SEARCH */}
       <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5">
-
         <div className="relative max-w-md">
-
           <Search
             size={18}
             className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8A9AAF]"
@@ -329,62 +351,85 @@ const Categories = () => {
             placeholder="Search categories..."
             className="w-full rounded-xl border border-[#E5EAF0] py-3 pl-11 pr-4 text-sm outline-none focus:border-[#0CA6B7]"
           />
-
         </div>
 
         <p className="mt-4 text-xs text-[#8A9AAF]">
           Showing {filteredCategories.length} of {categories.length} categories
         </p>
-
       </div>
 
-      {/* Table */}
+      {/* TABLE */}
       <section>
-
-        <div className="mb-4">
+        <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-bold text-[#111827]">
             All Categories
           </h3>
+
+          <button
+            onClick={fetchCategories}
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-lg border border-[#E5EAF0] px-3 py-2 text-sm font-medium text-[#536B89] hover:bg-gray-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={15}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
         </div>
 
-        <AdminTable
-          columns={columns}
-          data={filteredCategories}
-          rowKey="id"
-          emptyMessage="No categories found."
-          renderActions={(category) => (
-            <div className="flex items-center gap-1">
+        {loading ? (
+          <div className="flex min-h-60 items-center justify-center rounded-2xl border border-[#E5EAF0] bg-white">
+            <div className="text-center">
+              <RefreshCw
+                size={28}
+                className="mx-auto animate-spin text-[#0CA6B7]"
+              />
 
-              <button
-                onClick={() => openEditModal(category)}
-                className="rounded-lg p-2 text-[#0CA6B7] hover:bg-[#E8F8F9]"
-                title="Edit Category"
-              >
-                <Pencil size={17} />
-              </button>
-
-              <button
-                onClick={() => setDeleteCategory(category)}
-                className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                title="Delete Category"
-              >
-                <Trash2 size={17} />
-              </button>
-
+              <p className="mt-3 text-sm text-[#536B89]">
+                Loading categories...
+              </p>
             </div>
-          )}
-        />
+          </div>
+        ) : (
+          <AdminTable
+            columns={columns}
+            data={filteredCategories}
+            rowKey="_id"
+            emptyMessage={
+              search
+                ? "No matching categories found."
+                : "No categories found. Create your first category."
+            }
+            renderActions={(category) => (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => openEditModal(category)}
+                  className="rounded-lg p-2 text-[#0CA6B7] hover:bg-[#E8F8F9]"
+                  title="Edit Category"
+                >
+                  <Pencil size={17} />
+                </button>
 
+                <button
+                  onClick={() => setDeleteCategory(category)}
+                  className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                  title="Delete Category"
+                >
+                  <Trash2 size={17} />
+                </button>
+              </div>
+            )}
+          />
+        )}
       </section>
 
-      {/* Add / Edit Modal */}
+      {/* ADD / EDIT MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
-
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
 
             <div className="mb-6 flex items-center justify-between">
-
               <div>
                 <h3 className="text-xl font-bold text-[#111827]">
                   {editingCategory ? "Edit Category" : "Add Category"}
@@ -397,16 +442,17 @@ const Categories = () => {
 
               <button
                 onClick={closeModal}
+                disabled={saving}
                 className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
                 aria-label="Close modal"
               >
                 <X size={21} />
               </button>
-
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
 
+              {/* CATEGORY NAME */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#111827]">
                   Category Name <span className="text-red-500">*</span>
@@ -417,30 +463,33 @@ const Categories = () => {
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
+                  maxLength={100}
+                  required
                   placeholder="Enter category name"
                   className="w-full rounded-xl border border-[#E5EAF0] px-4 py-3 text-sm outline-none focus:border-[#0CA6B7]"
                 />
               </div>
 
+              {/* URL SLUG */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#111827]">
-                  URL Slug <span className="text-red-500">*</span>
+                  URL Slug
                 </label>
 
                 <input
                   type="text"
-                  name="slug"
-                  value={formData.slug}
-                  onChange={handleChange}
+                  value={generateSlug(formData.name)}
+                  readOnly
                   placeholder="category-url-slug"
-                  className="w-full rounded-xl border border-[#E5EAF0] px-4 py-3 text-sm outline-none focus:border-[#0CA6B7]"
+                  className="w-full cursor-not-allowed rounded-xl border border-[#E5EAF0] bg-gray-50 px-4 py-3 text-sm text-[#536B89] outline-none"
                 />
 
                 <p className="mt-2 text-xs text-[#8A9AAF]">
-                  Example: hr-management
+                  Slug is automatically generated from category name.
                 </p>
               </div>
 
+              {/* DESCRIPTION */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#111827]">
                   Description
@@ -451,11 +500,13 @@ const Categories = () => {
                   value={formData.description}
                   onChange={handleChange}
                   rows={4}
+                  maxLength={500}
                   placeholder="Write category description..."
                   className="w-full resize-none rounded-xl border border-[#E5EAF0] px-4 py-3 text-sm outline-none focus:border-[#0CA6B7]"
                 />
               </div>
 
+              {/* STATUS */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#111827]">
                   Status
@@ -472,46 +523,52 @@ const Categories = () => {
                 </select>
               </div>
 
+              {/* FORM ERROR */}
               {error && (
                 <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
                   {error}
                 </p>
               )}
 
+              {/* BUTTONS */}
               <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="rounded-xl border border-[#E5EAF0] px-5 py-3 text-sm font-semibold text-[#536B89] hover:bg-gray-50"
+                  disabled={saving}
+                  className="rounded-xl border border-[#E5EAF0] px-5 py-3 text-sm font-semibold text-[#536B89] hover:bg-gray-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0CA6B7] px-5 py-3 text-sm font-semibold text-white hover:bg-[#098B9A]"
+                  disabled={saving}
+                  className="rounded-xl bg-[#0CA6B7] px-5 py-3 text-sm font-semibold text-white hover:bg-[#098B9A] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {editingCategory ? "Update Category" : "Create Category"}
+                  {saving
+                    ? "Saving..."
+                    : editingCategory
+                      ? "Update Category"
+                      : "Create Category"}
                 </button>
-
               </div>
 
             </form>
-
           </div>
-
         </div>
       )}
 
-      {/* Delete Confirmation */}
+      {/* DELETE CONFIRMATION */}
       <ConfirmModal
         isOpen={Boolean(deleteCategory)}
         title="Delete Category?"
-        message={`Are you sure you want to delete "${deleteCategory?.name}"?`}
-        confirmText="Delete"
+        message={`Are you sure you want to delete "${deleteCategory?.name}"? This action cannot be undone.`}
+        confirmText={deleting ? "Deleting..." : "Delete"}
         onConfirm={handleDelete}
-        onCancel={() => setDeleteCategory(null)}
+        onCancel={() => {
+          if (!deleting) setDeleteCategory(null);
+        }}
       />
 
     </div>

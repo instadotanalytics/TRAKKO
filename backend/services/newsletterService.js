@@ -1,6 +1,10 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+if (!API_URL) {
+  console.error("VITE_API_URL is not configured in frontend .env");
+}
 
 const newsletterAPI = axios.create({
   baseURL: `${API_URL}/newsletter`,
@@ -9,17 +13,21 @@ const newsletterAPI = axios.create({
   },
 });
 
-newsletterAPI.interceptors.request.use((config) => {
-  const token = localStorage.getItem("trakko_admin_token");
+// Attach admin token when available
+newsletterAPI.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("trakko_admin_token");
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
 
-  return config;
-});
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-// Public subscription
+// Public: Subscribe to newsletter
 export const subscribeNewsletter = async (data) => {
   const response = await newsletterAPI.post("/", data);
   return response.data;

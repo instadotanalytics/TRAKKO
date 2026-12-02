@@ -17,15 +17,22 @@ const blogSchema = new mongoose.Schema(
       trim: true,
     },
 
+    externalUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
     excerpt: {
       type: String,
-      required: true,
+      required: [true, "Blog excerpt is required"],
+      trim: true,
       maxlength: 500,
     },
 
     content: {
       type: String,
-      required: true,
+      required: [true, "Blog content is required"],
     },
 
     featuredImage: {
@@ -65,14 +72,21 @@ const blogSchema = new mongoose.Schema(
 
     seoTitle: {
       type: String,
+      trim: true,
       maxlength: 70,
       default: "",
     },
 
     seoDescription: {
       type: String,
+      trim: true,
       maxlength: 170,
       default: "",
+    },
+
+    seoKeywords: {
+      type: [String],
+      default: [],
     },
 
     publishedAt: {
@@ -83,6 +97,7 @@ const blogSchema = new mongoose.Schema(
     readTime: {
       type: Number,
       default: 1,
+      min: 1,
     },
 
     isFeatured: {
@@ -95,10 +110,21 @@ const blogSchema = new mongoose.Schema(
   }
 );
 
+// Search index
 blogSchema.index({
   title: "text",
   excerpt: "text",
   content: "text",
+});
+
+blogSchema.index({
+  status: 1,
+  publishedAt: -1,
+});
+
+blogSchema.index({
+  category: 1,
+  status: 1,
 });
 
 module.exports = mongoose.model("Blog", blogSchema);

@@ -1,6 +1,10 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL;
+// ======================================
+// API CONFIGURATION
+// ======================================
+
+const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 // ======================================
 // ADMIN API INSTANCE
@@ -22,6 +26,7 @@ adminAPI.interceptors.request.use(
     const token = localStorage.getItem("trakko_admin_token");
 
     if (token) {
+      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
     }
 
@@ -41,7 +46,10 @@ adminAPI.interceptors.response.use(
       localStorage.removeItem("trakko_admin_token");
       localStorage.removeItem("trakko_admin");
 
-      if (window.location.pathname.startsWith("/admin")) {
+      if (
+        window.location.pathname.startsWith("/admin") &&
+        !window.location.pathname.startsWith("/admin/login")
+      ) {
         window.location.href = "/admin/login";
       }
     }
@@ -51,19 +59,27 @@ adminAPI.interceptors.response.use(
 );
 
 // ======================================
-// ADMIN PROFILE APIs
+// GET ADMIN PROFILE
 // ======================================
 
-// Get logged-in admin profile
 export const getAdminProfile = async () => {
   const response = await adminAPI.get("/me");
+
   return response.data;
 };
 
-// Update admin profile
+// ======================================
+// UPDATE ADMIN PROFILE
+// ======================================
+
 export const updateAdminProfile = async (data) => {
   const response = await adminAPI.put("/profile", data);
+
   return response.data;
 };
+
+// ======================================
+// DEFAULT EXPORT
+// ======================================
 
 export default adminAPI;

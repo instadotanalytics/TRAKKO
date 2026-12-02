@@ -14,6 +14,8 @@ import {
   RefreshCw,
   Loader2,
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import AdminStatsCard from "../components/AdminStatsCard";
@@ -29,16 +31,27 @@ import {
 const formatDate = (date) => {
   if (!date) return "—";
 
-  return new Date(date).toLocaleDateString("en-IN", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "—";
+  }
+
+  return parsedDate.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 };
 
-// Email display label
+// Email initial
 const getEmailInitial = (email) => {
   return email?.charAt(0)?.toUpperCase() || "N";
+};
+
+// Error message helper
+const getErrorMessage = (error, fallback) => {
+  return error.response?.data?.message || error.message || fallback;
 };
 
 const Newsletter = () => {
@@ -59,7 +72,7 @@ const Newsletter = () => {
   const [pagination, setPagination] = useState({
     total: 0,
     page: 1,
-    limit: 100,
+    limit: 20,
     totalPages: 0,
   });
 
@@ -73,49 +86,54 @@ const Newsletter = () => {
   // FETCH SUBSCRIBERS
   // ======================================
 
-  const fetchSubscribers = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const fetchSubscribers = useCallback(
+    async (page = pagination.page) => {
+      try {
+        setLoading(true);
+        setError("");
 
-      const result = await getSubscribers({
-        page: 1,
-        limit: 100,
-        search,
-        status: statusFilter,
-      });
+        const result = await getSubscribers({
+          page,
+          limit: pagination.limit,
+          search,
+          status: statusFilter,
+        });
 
-      setSubscribers(result.subscribers || []);
+        setSubscribers(result?.subscribers || []);
 
-      setPagination(
-        result.pagination || {
-          total: 0,
-          page: 1,
-          limit: 100,
-          totalPages: 0,
+        setPagination(
+          result?.pagination || {
+            total: 0,
+            page: 1,
+            limit: 20,
+            totalPages: 0,
+          }
+        );
+
+        if (result?.stats) {
+          setStats(result.stats);
         }
-      );
-
-      if (result.stats) {
-        setStats(result.stats);
+      } catch (err) {
+        setError(
+          getErrorMessage(
+            err,
+            "Unable to load newsletter subscribers."
+          )
+        );
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to load newsletter subscribers."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [search, statusFilter]);
+    },
+    [search, statusFilter, pagination.page, pagination.limit]
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchSubscribers();
+      fetchSubscribers(1);
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [fetchSubscribers]);
+  }, [search, statusFilter, fetchSubscribers]);
 
   // ======================================
   // UPDATE SUBSCRIBER STATUS
@@ -131,7 +149,11 @@ const Newsletter = () => {
         isActive,
       });
 
-      const updatedSubscriber = response.data?.subscriber;
+      // Supports both raw API and normalized service responses
+      const updatedSubscriber =
+        response?.data?.subscriber ||
+        response?.subscriber ||
+        null;
 
       if (updatedSubscriber) {
         setSubscribers((previous) =>
@@ -155,11 +177,13 @@ const Newsletter = () => {
           : "Subscriber unsubscribed successfully."
       );
 
-      await fetchSubscribers();
+      await fetchSubscribers(pagination.page);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
+        getErrorMessage(
+          err,
           "Unable to update subscriber status."
+        )
       );
     } finally {
       setActionLoading(false);
@@ -180,40 +204,45 @@ const Newsletter = () => {
 
       await deleteSubscriberAPI(subscriberToDelete._id);
 
-      setSubscribers((previous) =>
-        previous.filter(
-          (item) => item._id !== subscriberToDelete._id
-        )
-      );
+      const deletedSubscriber = subscriberToDelete;
+
+      const updatedTotal = Math.max(0, pagination.total - 1);
+
+      const currentPage =
+        subscribers.length === 1 && pagination.page > 1
+          ? pagination.page - 1
+          : pagination.page;
+
+      setSubscriberToDelete(null);
+
+      if (selectedSubscriber?._id === deletedSubscriber._id) {
+        setSelectedSubscriber(null);
+      }
+
+      setNotice("Subscriber deleted successfully.");
 
       setStats((previous) => ({
         total: Math.max(0, previous.total - 1),
-        active: subscriberToDelete.isActive
+        active: deletedSubscriber.isActive
           ? Math.max(0, previous.active - 1)
           : previous.active,
-        inactive: !subscriberToDelete.isActive
+        inactive: !deletedSubscriber.isActive
           ? Math.max(0, previous.inactive - 1)
           : previous.inactive,
       }));
 
       setPagination((previous) => ({
         ...previous,
-        total: Math.max(0, previous.total - 1),
+        total: updatedTotal,
       }));
 
-      if (
-        selectedSubscriber?._id === subscriberToDelete._id
-      ) {
-        setSelectedSubscriber(null);
-      }
-
-      setSubscriberToDelete(null);
-
-      setNotice("Subscriber deleted successfully.");
+      await fetchSubscribers(currentPage);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
+        getErrorMessage(
+          err,
           "Unable to delete subscriber."
+        )
       );
     } finally {
       setActionLoading(false);
@@ -225,11 +254,17 @@ const Newsletter = () => {
   // ======================================
 
   const exportCSV = () => {
+    if (!subscribers.length) {
+      setError("No subscribers available to export.");
+      return;
+    }
+
     const headers = [
       "Email",
       "Subscription Date",
       "Status",
       "Source",
+      "Unsubscribed Date",
     ];
 
     const rows = subscribers.map((item) => [
@@ -237,6 +272,7 @@ const Newsletter = () => {
       formatDate(item.subscribedAt || item.createdAt),
       item.isActive ? "Subscribed" : "Unsubscribed",
       item.source || "website",
+      formatDate(item.unsubscribedAt),
     ]);
 
     const csv = [headers, ...rows]
@@ -265,6 +301,22 @@ const Newsletter = () => {
     document.body.removeChild(link);
 
     URL.revokeObjectURL(url);
+  };
+
+  // ======================================
+  // PAGINATION
+  // ======================================
+
+  const handlePageChange = (newPage) => {
+    if (
+      newPage < 1 ||
+      newPage > pagination.totalPages ||
+      newPage === pagination.page
+    ) {
+      return;
+    }
+
+    fetchSubscribers(newPage);
   };
 
   // ======================================
@@ -297,7 +349,6 @@ const Newsletter = () => {
 
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
         <div>
           <h2 className="text-2xl font-extrabold text-[#111827]">
             Newsletter Subscribers
@@ -309,10 +360,9 @@ const Newsletter = () => {
         </div>
 
         <div className="flex gap-3">
-
           <button
-            onClick={fetchSubscribers}
-            disabled={loading}
+            onClick={() => fetchSubscribers(pagination.page)}
+            disabled={loading || actionLoading}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5EAF0] bg-white px-4 py-3 text-sm font-semibold text-[#536B89] hover:bg-gray-50 disabled:opacity-50"
           >
             <RefreshCw
@@ -330,7 +380,6 @@ const Newsletter = () => {
             <Download size={17} />
             Export CSV
           </button>
-
         </div>
       </div>
 
@@ -355,7 +404,6 @@ const Newsletter = () => {
 
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-
         <AdminStatsCard
           title="Total Subscribers"
           value={stats.total}
@@ -376,17 +424,14 @@ const Newsletter = () => {
           icon={UserX}
           description="Inactive subscribers"
         />
-
       </div>
 
       {/* Filters */}
       <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5">
-
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 
           {/* Search */}
           <div className="relative">
-
             <Search
               size={18}
               className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8A9AAF]"
@@ -395,32 +440,29 @@ const Newsletter = () => {
             <input
               type="search"
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => {
+                setSearch(event.target.value);
+              }}
               placeholder="Search email address..."
               className="w-full rounded-xl border border-[#E5EAF0] py-3 pl-11 pr-4 text-sm outline-none focus:border-[#0CA6B7]"
             />
-
           </div>
 
           {/* Status Filter */}
           <select
             value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value)
-            }
+            onChange={(event) => {
+              setStatusFilter(event.target.value);
+            }}
             className="rounded-xl border border-[#E5EAF0] bg-white px-4 py-3 text-sm outline-none focus:border-[#0CA6B7]"
           >
             <option value="">All Subscribers</option>
             <option value="active">Subscribed</option>
             <option value="inactive">Unsubscribed</option>
           </select>
-
         </div>
 
         <div className="mt-4 flex items-center justify-between">
-
           <p className="text-xs text-[#8A9AAF]">
             Showing {subscribers.length} of {pagination.total}
           </p>
@@ -434,21 +476,17 @@ const Newsletter = () => {
           >
             Clear Filters
           </button>
-
         </div>
-
       </div>
 
       {/* Subscribers Table */}
       <div className="overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white">
 
         <div className="overflow-x-auto">
-
           <table className="w-full min-w-[750px]">
 
             <thead>
               <tr className="border-b border-[#E5EAF0] bg-[#F7FAFC]">
-
                 <th className="px-6 py-4 text-left text-xs font-bold uppercase text-[#536B89]">
                   Subscriber
                 </th>
@@ -464,14 +502,11 @@ const Newsletter = () => {
                 <th className="px-6 py-4 text-center text-xs font-bold uppercase text-[#536B89]">
                   Actions
                 </th>
-
               </tr>
             </thead>
 
             <tbody>
-
               {subscribers.map((subscriber) => (
-
                 <tr
                   key={subscriber._id}
                   className="border-b border-[#E5EAF0] last:border-0 hover:bg-[#F7FAFC]"
@@ -479,9 +514,7 @@ const Newsletter = () => {
 
                   {/* Subscriber */}
                   <td className="px-6 py-5">
-
                     <div className="flex items-center gap-3">
-
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E8F8F9] font-bold text-[#0CA6B7]">
                         {getEmailInitial(subscriber.email)}
                       </div>
@@ -495,14 +528,11 @@ const Newsletter = () => {
                           {subscriber.source || "website"}
                         </p>
                       </div>
-
                     </div>
-
                   </td>
 
                   {/* Date */}
                   <td className="px-6 py-5">
-
                     <span className="flex items-center gap-2 text-sm text-[#536B89]">
                       <Calendar size={15} />
 
@@ -511,12 +541,10 @@ const Newsletter = () => {
                           subscriber.createdAt
                       )}
                     </span>
-
                   </td>
 
                   {/* Status */}
                   <td className="px-6 py-5">
-
                     <select
                       value={
                         subscriber.isActive
@@ -543,16 +571,12 @@ const Newsletter = () => {
                       <option value="inactive">
                         Unsubscribed
                       </option>
-
                     </select>
-
                   </td>
 
                   {/* Actions */}
                   <td className="px-6 py-5">
-
                     <div className="flex items-center justify-center gap-2">
-
                       <button
                         onClick={() =>
                           setSelectedSubscriber(subscriber)
@@ -568,27 +592,21 @@ const Newsletter = () => {
                           setSubscriberToDelete(subscriber)
                         }
                         title="Delete Subscriber"
-                        className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                        disabled={actionLoading}
+                        className="rounded-lg p-2 text-red-500 hover:bg-red-50 disabled:opacity-50"
                       >
                         <Trash2 size={18} />
                       </button>
-
                     </div>
-
                   </td>
-
                 </tr>
-
               ))}
-
             </tbody>
-
           </table>
 
           {/* Empty State */}
-          {subscribers.length === 0 && (
+          {subscribers.length === 0 && !loading && (
             <div className="py-16 text-center">
-
               <Mail
                 size={36}
                 className="mx-auto text-[#8A9AAF]"
@@ -601,23 +619,53 @@ const Newsletter = () => {
               <p className="mt-2 text-sm text-[#8A9AAF]">
                 New newsletter subscriptions will appear here.
               </p>
-
             </div>
           )}
-
         </div>
 
+        {/* Pagination */}
+        {pagination.totalPages > 1 && (
+          <div className="flex flex-col gap-3 border-t border-[#E5EAF0] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-[#536B89]">
+              Page {pagination.page} of {pagination.totalPages}
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() =>
+                  handlePageChange(pagination.page - 1)
+                }
+                disabled={pagination.page <= 1 || loading}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-3 py-2 text-sm text-[#536B89] disabled:opacity-40"
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+
+              <button
+                onClick={() =>
+                  handlePageChange(pagination.page + 1)
+                }
+                disabled={
+                  pagination.page >= pagination.totalPages ||
+                  loading
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-3 py-2 text-sm text-[#536B89] disabled:opacity-40"
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* View Modal */}
+      {/* View Subscriber Modal */}
       {selectedSubscriber && (
-
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-
           <div className="my-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
 
             <div className="flex items-center justify-between">
-
               <h3 className="text-xl font-bold text-[#111827]">
                 Subscriber Details
               </h3>
@@ -628,14 +676,12 @@ const Newsletter = () => {
               >
                 <X size={20} />
               </button>
-
             </div>
 
             <div className="mt-6 space-y-5">
 
               {/* Email */}
               <div className="flex items-center gap-4">
-
                 <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F8F9] text-xl font-bold text-[#0CA6B7]">
                   {getEmailInitial(selectedSubscriber.email)}
                 </div>
@@ -649,7 +695,6 @@ const Newsletter = () => {
                     Newsletter Subscriber
                   </p>
                 </div>
-
               </div>
 
               {/* Details */}
@@ -703,10 +748,9 @@ const Newsletter = () => {
                     </p>
                   </>
                 )}
-
               </div>
 
-              {/* Email Button */}
+              {/* Send Email */}
               <a
                 href={`mailto:${selectedSubscriber.email}`}
                 className="flex items-center justify-center gap-2 rounded-xl bg-[#0CA6B7] px-5 py-3 text-sm font-semibold text-white hover:bg-[#098B9A]"
@@ -722,13 +766,9 @@ const Newsletter = () => {
               >
                 Close
               </button>
-
             </div>
-
           </div>
-
         </div>
-
       )}
 
       {/* Delete Confirmation */}
@@ -740,7 +780,6 @@ const Newsletter = () => {
         onConfirm={handleDelete}
         onCancel={() => setSubscriberToDelete(null)}
       />
-
     </div>
   );
 };

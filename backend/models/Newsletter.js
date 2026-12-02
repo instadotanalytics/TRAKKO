@@ -22,6 +22,8 @@ const newsletterSchema = new mongoose.Schema(
     source: {
       type: String,
       default: "website",
+      trim: true,
+      maxlength: 100,
     },
 
     subscribedAt: {

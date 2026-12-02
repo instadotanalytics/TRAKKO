@@ -28,7 +28,24 @@ const demoRequestSchema = new mongoose.Schema(
       trim: true,
     },
 
+    industry: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
     employees: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    date: {
+      type: String,
+      default: "",
+    },
+
+    time: {
       type: String,
       default: "",
     },
@@ -71,4 +88,7 @@ const demoRequestSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("DemoRequest", demoRequestSchema);
+module.exports = mongoose.model(
+  "DemoRequest",
+  demoRequestSchema
+);

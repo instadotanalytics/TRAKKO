@@ -25,11 +25,7 @@ const menuGroups = [
         path: "/admin/dashboard",
         icon: LayoutDashboard,
       },
-      {
-        name: "Employees",
-        path: "/admin/employees",
-        icon: Users,
-      },
+      
     ],
   },
   {

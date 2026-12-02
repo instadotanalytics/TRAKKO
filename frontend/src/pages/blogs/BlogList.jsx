@@ -1,203 +1,356 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+
+import { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  Search,
-  X,
-  CalendarDays,
-  Clock,
-  ArrowUpRight,
+  ArrowRight,
+  BookOpen,
   SearchX,
-  RotateCcw,
+  Loader2,
 } from "lucide-react";
 
-import { blogs, blogCategories } from "../../data/blogs";
+import { getPublicBlogs } from "../../services/blogService";
+import { getCategories } from "../../services/categoryService";
+import BlogCard from "../../components/blogs/BlogCard";
 
 const BlogList = () => {
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [params, setParams] = useSearchParams();
 
-  const search = searchTerm.trim().toLowerCase();
+  const [blogs, setBlogs] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [categoryLoading, setCategoryLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filteredBlogs = blogs.filter((blog) => {
-    const matchesCategory =
-      activeCategory === "All" || blog.category === activeCategory;
-
-    const matchesSearch =
-      !search ||
-      blog.title.toLowerCase().includes(search) ||
-      blog.excerpt.toLowerCase().includes(search) ||
-      blog.category.toLowerCase().includes(search);
-
-    return matchesCategory && matchesSearch;
+  const [pagination, setPagination] = useState({
+    page: 1,
+    totalPages: 1,
+    total: 0,
   });
 
-  const hasFilters = search || activeCategory !== "All";
+  const query = (params.get("q") || "").trim();
+  const category = params.get("category") || "All";
+  const page = Number(params.get("page")) || 1;
 
-  const handleReset = () => {
-    setSearchTerm("");
-    setActiveCategory("All");
+  // Fetch Blogs
+  const fetchBlogs = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const result = await getPublicBlogs({
+        page,
+        limit: 9,
+        search: query,
+        category: category === "All" ? "" : category,
+      });
+
+      const blogList = Array.isArray(result?.blogs)
+        ? result.blogs
+        : [];
+
+      setBlogs(blogList);
+
+      setPagination(
+        result?.pagination || {
+          page,
+          totalPages: 1,
+          total: blogList.length,
+        }
+      );
+    } catch (err) {
+      console.error("Blog loading error:", err);
+
+      setBlogs([]);
+
+      setError(
+        err.response?.data?.message ||
+          "Unable to load articles. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [page, query, category]);
+
+  useEffect(() => {
+    fetchBlogs();
+  }, [fetchBlogs]);
+
+  // Fetch Categories
+  useEffect(() => {
+    let mounted = true;
+
+    const fetchCategories = async () => {
+      try {
+        const result = await getCategories();
+
+        const list = Array.isArray(result)
+          ? result
+          : result?.categories || [];
+
+        if (mounted) {
+          setCategories(
+            list.filter((item) => item.isActive !== false)
+          );
+        }
+      } catch (err) {
+        console.error("Category loading error:", err);
+      } finally {
+        if (mounted) {
+          setCategoryLoading(false);
+        }
+      }
+    };
+
+    fetchCategories();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Category Filter
+  const selectCategory = (value) => {
+    const next = new URLSearchParams(params);
+
+    if (value === "All") {
+      next.delete("category");
+    } else {
+      next.set("category", value);
+    }
+
+    next.delete("page");
+
+    setParams(next, {
+      replace: true,
+      preventScrollReset: true,
+    });
+  };
+
+  // Pagination
+  const changePage = (newPage) => {
+    const next = new URLSearchParams(params);
+
+    next.set("page", String(newPage));
+
+    setParams(next, {
+      preventScrollReset: true,
+    });
+
+    document
+      .getElementById("latest-articles")
+      ?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
-    <section className="bg-white py-12 sm:py-16">
-      <div className="container-custom">
-        
-        {/* Top Section: Search & Categories */}
-        <div className="mx-auto mb-10 flex max-w-5xl flex-col items-center gap-5">
-          
-          {/* Search Bar */}
-          <div className="relative w-full max-w-xl">
-            <Search
-              size={18}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8493A7]"
-            />
-            <input
-              type="text"
-              placeholder="Search articles..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              aria-label="Search articles"
-              className="w-full rounded-xl border border-[#E5EAF0] bg-white py-3.5 pl-11 pr-11 text-sm text-[#111827] outline-none transition placeholder:text-[#8493A7] focus:border-[#0CA6B7] focus:ring-4 focus:ring-[#0CA6B7]/10"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm("")}
-                aria-label="Clear search"
-                className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[#8493A7] transition hover:bg-[#F7FAFC] hover:text-[#111827]"
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
+    <section
+      id="latest-articles"
+      className="relative scroll-mt-20 overflow-hidden bg-gradient-to-b from-white via-white to-[#F2FAFB] py-12 sm:py-16"
+    >
+      {/* Background Effects */}
+      <div className="pointer-events-none absolute -left-28 top-20 h-72 w-72 rounded-full bg-[#DDF5F7]/70 blur-3xl" />
 
-          {/* Categories - One line on Desktop */}
-          <div className="flex w-full flex-wrap items-center justify-center gap-2">
-            {blogCategories.map((category) => {
-              const isActive = activeCategory === category;
+      <div className="pointer-events-none absolute -right-28 bottom-0 h-72 w-72 rounded-full bg-[#DDF5F7]/70 blur-3xl" />
+
+      <div className="relative mx-auto w-full max-w-[1300px] px-4 sm:px-6 lg:px-8">
+
+        {/* Section Heading */}
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#BCE9EC] bg-white px-4 py-2 text-sm font-semibold text-[#0B7A87]">
+            <BookOpen size={16} />
+            Latest Articles
+          </span>
+
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl">
+            Latest Articles &amp; Insights
+          </h2>
+
+          <p className="mt-4 text-sm leading-7 text-[#536B89] sm:text-base">
+            Explore expert articles, HR trends and practical insights
+            to build a more productive and engaged workplace.
+          </p>
+        </div>
+
+        {/* Category Filters */}
+        <div
+          className="mt-8 flex flex-wrap justify-center gap-2.5"
+          role="group"
+          aria-label="Filter articles by category"
+        >
+          <button
+            type="button"
+            onClick={() => selectCategory("All")}
+            className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
+              category === "All"
+                ? "border-[#0CA6B7] bg-[#0CA6B7] text-white shadow-md shadow-[#0CA6B7]/20"
+                : "border-[#D5EAEC] bg-white text-[#536B89] hover:border-[#0CA6B7] hover:text-[#0CA6B7]"
+            }`}
+          >
+            All Articles
+          </button>
+
+          {!categoryLoading &&
+            categories.map((item) => {
+              const value = item.slug || item._id;
+
               return (
                 <button
-                  key={category}
-                  onClick={() => setActiveCategory(category)}
-                  aria-pressed={isActive}
-                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-4 sm:py-2 sm:text-sm ${
-                    isActive
-                      ? "bg-[#0CA6B7] text-white shadow-sm"
-                      : "border border-[#E5EAF0] bg-white text-[#536B89] hover:border-[#0CA6B7] hover:text-[#0CA6B7]"
+                  key={item._id || value}
+                  type="button"
+                  onClick={() => selectCategory(value)}
+                  className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
+                    category === value
+                      ? "border-[#0CA6B7] bg-[#0CA6B7] text-white shadow-md shadow-[#0CA6B7]/20"
+                      : "border-[#D5EAEC] bg-white text-[#536B89] hover:border-[#0CA6B7] hover:text-[#0CA6B7]"
                   }`}
                 >
-                  {category}
+                  {item.name}
                 </button>
               );
             })}
-          </div>
         </div>
 
-        {/* Header */}
-        <div className="mb-6 flex items-center justify-between border-t border-[#E5EAF0] pt-6">
-          <h2 className="text-xl font-bold text-[#111827] sm:text-2xl">
-            {hasFilters ? "Matching Articles" : "Latest Articles"}
-          </h2>
-
-          <div className="flex items-center gap-3">
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0CA6B7] hover:underline"
-              >
-                <RotateCcw size={12} />
-                Clear
-              </button>
-            )}
-            <span className="text-sm text-[#536B89]">
-              {filteredBlogs.length}{" "}
-              {filteredBlogs.length === 1 ? "Article" : "Articles"}
+        {/* Search Result Information */}
+        {query && (
+          <div className="mt-6 text-center text-sm text-[#536B89]">
+            Showing results for{" "}
+            <span className="font-bold text-[#111827]">
+              "{query}"
             </span>
-          </div>
-        </div>
 
-        {/* Compact Cards Grid (3 Columns) */}
-        {filteredBlogs.length > 0 ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredBlogs.map((blog) => (
-              <article
-                key={blog.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white transition hover:-translate-y-1 hover:border-[#BCE9EC] hover:shadow-[0_16px_32px_-20px_rgba(12,166,183,0.4)]"
-              >
-                <Link to={`/blogs/${blog.slug}`} className="overflow-hidden">
-                  <img
-                    src={blog.image}
-                    alt={blog.title}
-                    loading="lazy"
-                    className="h-48 w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                </Link>
+            <button
+              type="button"
+              onClick={() => {
+                const next = new URLSearchParams(params);
 
-                <div className="flex flex-1 flex-col p-5">
-                  {/* Category & Read Time Row */}
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <span className="inline-block rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-[#0CA6B7]">
-                      {blog.category}
-                    </span>
-                    <span className="flex items-center gap-1 text-xs font-medium text-[#8493A7]">
-                      <Clock size={12} />
-                      {blog.readTime}
-                    </span>
-                  </div>
+                next.delete("q");
+                next.delete("page");
 
-                  <Link to={`/blogs/${blog.slug}`}>
-                    <h3 className="line-clamp-2 text-lg font-bold leading-6 text-[#111827] transition group-hover:text-[#0CA6B7]">
-                      {blog.title}
-                    </h3>
-                  </Link>
-
-                  <p className="mt-2 line-clamp-2 text-sm leading-6 text-[#536B89]">
-                    {blog.excerpt}
-                  </p>
-
-                  {/* Footer aligned to bottom */}
-                  <div className="mt-auto pt-4 flex items-center justify-between border-t border-[#F1F5F9] mt-4">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-[#8493A7]">
-                      <CalendarDays size={13} />
-                      {blog.date}
-                    </span>
-                    <Link
-                      to={`/blogs/${blog.slug}`}
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#0CA6B7]"
-                    >
-                      Read
-                      <ArrowUpRight
-                        size={15}
-                        className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      />
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-[#E5EAF0] bg-[#F7FAFC] py-16 text-center">
-            <SearchX className="mx-auto text-[#0CA6B7]" size={40} />
-            <h3 className="mt-4 text-lg font-bold text-[#111827]">
-              No articles found
-            </h3>
-            <p className="mt-1.5 text-sm text-[#536B89]">
-              Try a different keyword or category.
-            </p>
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0CA6B7] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0B93A2]"
-              >
-                <RotateCcw size={14} />
-                Reset
-              </button>
-            )}
+                setParams(next, {
+                  replace: true,
+                  preventScrollReset: true,
+                });
+              }}
+              className="ml-3 font-semibold text-[#0CA6B7] hover:underline"
+            >
+              Clear search
+            </button>
           </div>
         )}
+
+        {/* Results Count */}
+        <div className="mt-9 flex items-center justify-between border-b border-[#E5EAF0] pb-4">
+          <h3 className="text-xl font-bold text-[#111827] sm:text-2xl">
+            {query ? "Matching Articles" : "Explore Articles"}
+          </h3>
+
+          <span className="text-sm text-[#536B89]">
+            {pagination.total} Articles
+          </span>
+        </div>
+
+        {/* Loading */}
+        {loading ? (
+          <div className="flex min-h-[280px] flex-col items-center justify-center">
+            <Loader2
+              size={38}
+              className="animate-spin text-[#0CA6B7]"
+            />
+
+            <p className="mt-4 text-sm text-[#536B89]">
+              Loading latest articles...
+            </p>
+          </div>
+        ) : error ? (
+          /* Error */
+          <div className="mt-10 rounded-2xl border border-red-100 bg-white px-5 py-14 text-center">
+            <h3 className="text-xl font-bold text-[#111827]">
+              Unable to load articles
+            </h3>
+
+            <p className="mt-2 text-sm text-[#536B89]">
+              {error}
+            </p>
+
+            <button
+              type="button"
+              onClick={fetchBlogs}
+              className="mt-5 rounded-lg bg-[#0CA6B7] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#098C9B]"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : blogs.length > 0 ? (
+          <>
+            {/* Blog Cards */}
+            <div className="mt-9 grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {blogs.map((blog) => (
+                <BlogCard
+                  key={blog._id || blog.id || blog.slug}
+                  blog={blog}
+                />
+              ))}
+            </div>
+
+            {/* Pagination */}
+            {pagination.totalPages > 1 && (
+              <div className="mt-12 flex flex-wrap items-center justify-center gap-2">
+
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => changePage(page - 1)}
+                  className="rounded-lg border border-[#D5EAEC] bg-white px-4 py-2 text-sm font-semibold text-[#536B89] transition hover:border-[#0CA6B7] hover:text-[#0CA6B7] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Previous
+                </button>
+
+                <span className="px-4 text-sm font-semibold text-[#536B89]">
+                  Page {page} of {pagination.totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={page >= pagination.totalPages}
+                  onClick={() => changePage(page + 1)}
+                  className="rounded-lg border border-[#D5EAEC] bg-white px-4 py-2 text-sm font-semibold text-[#536B89] transition hover:border-[#0CA6B7] hover:text-[#0CA6B7] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                </button>
+
+              </div>
+            )}
+          </>
+        ) : (
+          /* Empty State */
+          <div className="mt-10 rounded-2xl border border-[#E5EAF0] bg-white px-5 py-16 text-center shadow-sm">
+            <SearchX
+              size={42}
+              className="mx-auto text-[#0CA6B7]"
+            />
+
+            <h3 className="mt-5 text-xl font-bold text-[#111827]">
+              No Articles Found
+            </h3>
+
+            <p className="mt-2 text-sm text-[#536B89]">
+              Try another keyword or select a different category.
+            </p>
+          </div>
+        )}
+
+        {/* View All */}
+        {blogs.length > 0 && pagination.total > 9 && (
+          <div className="mt-10 text-center">
+            <Link
+              to="/blogs"
+              className="inline-flex items-center gap-2 rounded-full border border-[#0CA6B7] bg-white px-7 py-3 text-sm font-bold text-[#0CA6B7] transition hover:bg-[#0CA6B7] hover:text-white"
+            >
+              View All Articles
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+        )}
+
       </div>
     </section>
   );

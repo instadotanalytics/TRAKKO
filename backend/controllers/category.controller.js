@@ -1,10 +1,7 @@
 const Category = require("../models/Category");
 
-// ======================================
 // GET ALL CATEGORIES
-// ======================================
-
-const getCategories = async (req, res, next) => {
+exports.getCategories = async (req, res) => {
   try {
     const categories = await Category.find().sort({ name: 1 });
 
@@ -14,15 +11,15 @@ const getCategories = async (req, res, next) => {
       data: categories,
     });
   } catch (error) {
-    next(error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch categories.",
+    });
   }
 };
 
-// ======================================
 // GET SINGLE CATEGORY
-// ======================================
-
-const getCategoryById = async (req, res, next) => {
+exports.getCategoryById = async (req, res) => {
   try {
     const category = await Category.findById(req.params.id);
 
@@ -38,17 +35,17 @@ const getCategoryById = async (req, res, next) => {
       data: category,
     });
   } catch (error) {
-    next(error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch category.",
+    });
   }
 };
 
-// ======================================
 // CREATE CATEGORY
-// ======================================
-
-const createCategory = async (req, res, next) => {
+exports.createCategory = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description, isActive } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({
@@ -58,7 +55,7 @@ const createCategory = async (req, res, next) => {
     }
 
     const existingCategory = await Category.findOne({
-      name: name.trim(),
+      name: { $regex: `^${name.trim()}$`, $options: "i" },
     });
 
     if (existingCategory) {
@@ -71,6 +68,7 @@ const createCategory = async (req, res, next) => {
     const category = await Category.create({
       name: name.trim(),
       description: description || "",
+      isActive: typeof isActive === "boolean" ? isActive : true,
     });
 
     res.status(201).json({
@@ -79,17 +77,24 @@ const createCategory = async (req, res, next) => {
       data: category,
     });
   } catch (error) {
-    next(error);
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Category name or slug already exists.",
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to create category.",
+    });
   }
 };
 
-// ======================================
 // UPDATE CATEGORY
-// ======================================
-
-const updateCategory = async (req, res, next) => {
+exports.updateCategory = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description, isActive } = req.body;
 
     const category = await Category.findById(req.params.id);
 
@@ -101,32 +106,34 @@ const updateCategory = async (req, res, next) => {
     }
 
     if (name !== undefined) {
-      const trimmedName = name.trim();
-
-      if (!trimmedName) {
+      if (!name.trim()) {
         return res.status(400).json({
           success: false,
-          message: "Category name cannot be empty.",
+          message: "Category name is required.",
         });
       }
 
-      const duplicate = await Category.findOne({
-        name: trimmedName,
+      const existingCategory = await Category.findOne({
         _id: { $ne: category._id },
+        name: { $regex: `^${name.trim()}$`, $options: "i" },
       });
 
-      if (duplicate) {
+      if (existingCategory) {
         return res.status(409).json({
           success: false,
-          message: "Another category with this name already exists.",
+          message: "Category name already exists.",
         });
       }
 
-      category.name = trimmedName;
+      category.name = name.trim();
     }
 
     if (description !== undefined) {
       category.description = description;
+    }
+
+    if (typeof isActive === "boolean") {
+      category.isActive = isActive;
     }
 
     await category.save();
@@ -137,15 +144,22 @@ const updateCategory = async (req, res, next) => {
       data: category,
     });
   } catch (error) {
-    next(error);
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Category name or slug already exists.",
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to update category.",
+    });
   }
 };
 
-// ======================================
 // DELETE CATEGORY
-// ======================================
-
-const deleteCategory = async (req, res, next) => {
+exports.deleteCategory = async (req, res) => {
   try {
     const category = await Category.findById(req.params.id);
 
@@ -163,18 +177,9 @@ const deleteCategory = async (req, res, next) => {
       message: "Category deleted successfully.",
     });
   } catch (error) {
-    next(error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete category.",
+    });
   }
-};
-
-// ======================================
-// EXPORT CONTROLLERS
-// ======================================
-
-module.exports = {
-  getCategories,
-  getCategoryById,
-  createCategory,
-  updateCategory,
-  deleteCategory,
 };

@@ -61,7 +61,9 @@ export const getSubscribers = async (params = {}) => {
       params,
     });
 
-    return response.data;
+    // Return nested data containing subscribers,
+    // pagination and stats.
+    return response.data.data;
   } catch (error) {
     throw new Error(
       error.response?.data?.message ||

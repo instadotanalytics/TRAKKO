@@ -1,148 +1,173 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
-// Layout
-import AdminLayout from "../layouts/AdminLayout";
-
-// Admin Pages
-import AdminLogin from "../pages/AdminLogin";
 import Dashboard from "../pages/Dashboard";
 import Employees from "../pages/Employees";
 import Contacts from "../pages/Contacts";
 import Blogs from "../pages/Blogs";
 import BlogForm from "../pages/BlogForm";
 import Categories from "../pages/Categories";
+import MediaLibrary from "../pages/MediaLibrary";
 import DemoRequests from "../pages/DemoRequests";
 import Newsletter from "../pages/Newsletter";
-import Profile from "../pages/Profile";
-import Settings from "../pages/Settings";
-import MediaLibrary from "../pages/MediaLibrary";
 
-// Authentication
 import ProtectedRoute from "./ProtectedRoute";
+import AdminLayout from "../layouts/AdminLayout";
+import AdminLogin from "../pages/AdminLogin";
+
+// ======================================
+// COMING SOON
+// ======================================
+
+const ComingSoon = ({ title }) => {
+  return (
+    <div className="rounded-2xl border border-[#E5EAF0] bg-white p-10 text-center">
+      <h2 className="text-2xl font-bold text-[#111827]">
+        {title}
+      </h2>
+
+      <p className="mt-3 text-sm text-[#536B89]">
+        This management module is being prepared.
+      </p>
+    </div>
+  );
+};
+
+// ======================================
+// ADMIN 404
+// ======================================
+
+const AdminNotFound = () => {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#F7FAFC] px-4">
+      <div className="text-center">
+        <h1 className="text-6xl font-bold text-[#0CA6B7]">
+          404
+        </h1>
+
+        <h2 className="mt-4 text-xl font-bold text-[#111827]">
+          Admin Page Not Found
+        </h2>
+
+        <p className="mt-2 text-sm text-[#536B89]">
+          The page you are looking for does not exist.
+        </p>
+
+        <button
+          onClick={() => {
+            window.location.href = "/admin/dashboard";
+          }}
+          className="mt-6 rounded-xl bg-[#0CA6B7] px-6 py-3 font-semibold text-white hover:bg-[#1688B5]"
+        >
+          Go to Dashboard
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ======================================
+// ADMIN ROUTES
+// ======================================
 
 const AdminRoutes = () => {
   return (
     <Routes>
-
-      {/* ======================================
-          ADMIN LOGIN
-      ====================================== */}
-
+      {/* Admin Login */}
       <Route
-        path="/login"
+        path="login"
         element={<AdminLogin />}
       />
 
-      {/* ======================================
-          PROTECTED ADMIN ROUTES
-      ====================================== */}
-
+      {/* Protected Admin Pages */}
       <Route element={<ProtectedRoute />}>
-
         <Route element={<AdminLayout />}>
 
-          {/* DEFAULT ADMIN ROUTE */}
+          {/* Default Route */}
           <Route
             index
-            element={
-              <Navigate
-                to="dashboard"
-                replace
-              />
-            }
+            element={<Navigate to="dashboard" replace />}
           />
 
-          {/* DASHBOARD */}
+          {/* Dashboard */}
           <Route
             path="dashboard"
             element={<Dashboard />}
           />
 
-          {/* EMPLOYEE MANAGEMENT */}
+          {/* Employees */}
           <Route
             path="employees"
             element={<Employees />}
           />
 
-          {/* CONTACT MANAGEMENT */}
+          {/* Contacts */}
           <Route
             path="contacts"
             element={<Contacts />}
           />
 
-          {/* DEMO REQUESTS */}
-          <Route
-            path="demo-requests"
-            element={<DemoRequests />}
-          />
-
-          {/* ======================================
-              BLOG MANAGEMENT
-          ====================================== */}
-
+          {/* Blogs Listing */}
           <Route
             path="blogs"
             element={<Blogs />}
           />
 
+          {/* Create Blog */}
           <Route
             path="blogs/create"
             element={<BlogForm />}
           />
 
+          {/* Edit Blog */}
           <Route
             path="blogs/edit/:id"
             element={<BlogForm />}
           />
 
-          {/* CATEGORIES */}
+          {/* Categories */}
           <Route
             path="categories"
             element={<Categories />}
           />
 
-          {/* NEWSLETTER */}
-          <Route
-            path="newsletter"
-            element={<Newsletter />}
-          />
-
-          {/* MEDIA LIBRARY */}
+          {/* Media Library */}
           <Route
             path="media"
             element={<MediaLibrary />}
           />
 
-          {/* ADMIN PROFILE */}
+          {/* Demo Requests */}
           <Route
-            path="profile"
-            element={<Profile />}
+            path="demo-requests"
+            element={<DemoRequests />}
           />
 
-          {/* ADMIN SETTINGS */}
+          {/* Newsletter */}
+          <Route
+            path="newsletter"
+            element={<Newsletter />}
+          />
+
+          {/* Profile */}
+          <Route
+            path="profile"
+            element={<ComingSoon title="My Profile" />}
+          />
+
+          {/* Settings */}
           <Route
             path="settings"
-            element={<Settings />}
+            element={<ComingSoon title="Settings" />}
           />
 
         </Route>
-
       </Route>
 
-      {/* ======================================
-          INVALID ADMIN ROUTES
-      ====================================== */}
-
+      {/* Admin 404 */}
       <Route
         path="*"
-        element={
-          <Navigate
-            to="/admin/dashboard"
-            replace
-          />
-        }
+        element={<AdminNotFound />}
       />
-
     </Routes>
   );
 };

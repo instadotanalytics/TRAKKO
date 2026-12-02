@@ -1,14 +1,28 @@
 const Newsletter = require("../models/Newsletter");
 
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // Public: Subscribe to newsletter
 exports.subscribeNewsletter = async (req, res, next) => {
   try {
-    const email = req.body.email?.trim().toLowerCase();
+    const rawEmail = req.body?.email;
 
-    if (!email) {
+    if (typeof rawEmail !== "string" || !rawEmail.trim()) {
       return res.status(400).json({
         success: false,
         message: "Email address is required.",
+      });
+    }
+
+    const email = rawEmail.trim().toLowerCase();
+
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email address.",
       });
     }
 
@@ -37,7 +51,10 @@ exports.subscribeNewsletter = async (req, res, next) => {
     await Newsletter.create({
       email,
       isActive: true,
-      source: req.body.source || "website",
+      source:
+        typeof req.body.source === "string"
+          ? req.body.source.trim().slice(0, 100)
+          : "website",
     });
 
     return res.status(201).json({
@@ -45,6 +62,14 @@ exports.subscribeNewsletter = async (req, res, next) => {
       message: "Thank you for subscribing to our newsletter!",
     });
   } catch (error) {
+    // Handle duplicate email race condition
+    if (error.code === 11000) {
+      return res.status(200).json({
+        success: true,
+        message: "You are already subscribed to our newsletter.",
+      });
+    }
+
     next(error);
   }
 };
@@ -53,25 +78,31 @@ exports.subscribeNewsletter = async (req, res, next) => {
 exports.getSubscribers = async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
+
     const limit = Math.min(
       100,
       Math.max(1, Number(req.query.limit) || 20)
     );
 
-    const search = req.query.search?.trim() || "";
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : "";
+
     const status = req.query.status || "";
 
     const filter = {};
 
     if (search) {
-      filter.email = { $regex: search, $options: "i" };
+      filter.email = {
+        $regex: escapeRegex(search),
+        $options: "i",
+      };
     }
 
     if (status === "active") {
       filter.isActive = true;
-    }
-
-    if (status === "inactive") {
+    } else if (status === "inactive") {
       filter.isActive = false;
     }
 
@@ -123,6 +154,13 @@ exports.updateSubscriber = async (req, res, next) => {
       });
     }
 
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid subscriber ID.",
+      });
+    }
+
     const subscriber = await Newsletter.findById(id);
 
     if (!subscriber) {
@@ -132,14 +170,18 @@ exports.updateSubscriber = async (req, res, next) => {
       });
     }
 
-    subscriber.isActive = isActive;
-    subscriber.unsubscribedAt = isActive ? null : new Date();
+    if (subscriber.isActive !== isActive) {
+      subscriber.isActive = isActive;
 
-    if (isActive) {
-      subscriber.subscribedAt = new Date();
+      if (isActive) {
+        subscriber.subscribedAt = new Date();
+        subscriber.unsubscribedAt = null;
+      } else {
+        subscriber.unsubscribedAt = new Date();
+      }
+
+      await subscriber.save();
     }
-
-    await subscriber.save();
 
     return res.status(200).json({
       success: true,
@@ -154,9 +196,16 @@ exports.updateSubscriber = async (req, res, next) => {
 // Admin: Delete subscriber
 exports.deleteSubscriber = async (req, res, next) => {
   try {
-    const subscriber = await Newsletter.findByIdAndDelete(
-      req.params.id
-    );
+    const { id } = req.params;
+
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid subscriber ID.",
+      });
+    }
+
+    const subscriber = await Newsletter.findByIdAndDelete(id);
 
     if (!subscriber) {
       return res.status(404).json({

@@ -12,6 +12,8 @@ import {
   Check,
   AlertCircle,
   FolderOpen,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import {
@@ -21,6 +23,10 @@ import {
 } from "../../services/mediaService";
 
 import ConfirmModal from "../../components/common/ConfirmModal";
+
+// ======================================
+// HELPER FUNCTIONS
+// ======================================
 
 const formatSize = (bytes) => {
   if (!bytes) return "—";
@@ -35,18 +41,27 @@ const formatSize = (bytes) => {
 const formatDate = (date) => {
   if (!date) return "—";
 
-  return new Date(date).toLocaleDateString("en-IN", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "—";
+
+  return parsedDate.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 };
 
+// ======================================
+// MEDIA LIBRARY COMPONENT
+// ======================================
+
 const MediaLibrary = () => {
   const fileInputRef = useRef(null);
 
   const [media, setMedia] = useState([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [mediaToDelete, setMediaToDelete] = useState(null);
@@ -70,42 +85,54 @@ const MediaLibrary = () => {
   // FETCH MEDIA
   // ======================================
 
-  const fetchMedia = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const fetchMedia = useCallback(
+    async (requestedPage = page) => {
+      try {
+        setLoading(true);
+        setError("");
 
-      const result = await getMedia({
-        page: 1,
-        limit: 24,
-        search,
-      });
-
-      setMedia(result.media || []);
-
-      setPagination(
-        result.pagination || {
-          total: 0,
-          page: 1,
+        const result = await getMedia({
+          page: requestedPage,
           limit: 24,
-          totalPages: 0,
-        }
-      );
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to load media library."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [search]);
+          search: search.trim(),
+        });
+
+        const mediaItems = result?.media || [];
+        const paginationData = result?.pagination || {};
+
+        setMedia(mediaItems);
+
+        setPagination({
+          total: paginationData.total || 0,
+          page: paginationData.page || requestedPage,
+          limit: paginationData.limit || 24,
+          totalPages: paginationData.totalPages || 0,
+        });
+
+        setPage(paginationData.page || requestedPage);
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+            "Unable to load media library."
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [page, search]
+  );
+
+  // ======================================
+  // SEARCH DEBOUNCE
+  // ======================================
 
   useEffect(() => {
-    const timer = setTimeout(fetchMedia, 350);
+    const timer = setTimeout(() => {
+      fetchMedia(1);
+    }, 350);
 
     return () => clearTimeout(timer);
-  }, [fetchMedia]);
+  }, [search]);
 
   // ======================================
   // FILE VALIDATION
@@ -161,7 +188,9 @@ const MediaLibrary = () => {
 
       setNotice("Image uploaded successfully.");
 
-      await fetchMedia();
+      setPage(1);
+
+      await fetchMedia(1);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -189,11 +218,11 @@ const MediaLibrary = () => {
 
       await deleteMedia(mediaToDelete._id);
 
-      setMedia((previous) =>
-        previous.filter(
-          (item) => item._id !== mediaToDelete._id
-        )
+      const remainingItems = media.filter(
+        (item) => item._id !== mediaToDelete._id
       );
+
+      setMedia(remainingItems);
 
       setPagination((previous) => ({
         ...previous,
@@ -204,9 +233,22 @@ const MediaLibrary = () => {
         setSelectedMedia(null);
       }
 
+      const deletedItemWasLastOnPage =
+        remainingItems.length === 0 && page > 1;
+
+      const nextPage = deletedItemWasLastOnPage
+        ? page - 1
+        : page;
+
       setMediaToDelete(null);
 
       setNotice("Image deleted successfully.");
+
+      if (deletedItemWasLastOnPage) {
+        await fetchMedia(nextPage);
+      } else {
+        await fetchMedia(page);
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -227,10 +269,32 @@ const MediaLibrary = () => {
 
       setCopied(true);
 
-      setTimeout(() => setCopied(false), 2000);
+      setNotice("Image URL copied successfully.");
+
+      setTimeout(() => {
+        setCopied(false);
+      }, 2000);
     } catch {
       setError("Unable to copy image URL.");
     }
+  };
+
+  // ======================================
+  // PAGINATION
+  // ======================================
+
+  const handlePageChange = (newPage) => {
+    if (
+      newPage < 1 ||
+      newPage > pagination.totalPages ||
+      loading
+    ) {
+      return;
+    }
+
+    setPage(newPage);
+
+    fetchMedia(newPage);
   };
 
   // ======================================
@@ -262,6 +326,7 @@ const MediaLibrary = () => {
     <div className="space-y-7">
 
       {/* Header */}
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
         <div>
@@ -274,10 +339,11 @@ const MediaLibrary = () => {
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
 
           <button
-            onClick={fetchMedia}
+            type="button"
+            onClick={() => fetchMedia(page)}
             disabled={loading}
             className="inline-flex items-center gap-2 rounded-xl border border-[#E5EAF0] bg-white px-4 py-3 text-sm font-semibold text-[#536B89] hover:bg-gray-50 disabled:opacity-50"
           >
@@ -290,6 +356,7 @@ const MediaLibrary = () => {
           </button>
 
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
             className="inline-flex items-center gap-2 rounded-xl bg-[#0CA6B7] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#098B9A] disabled:opacity-50"
@@ -315,33 +382,50 @@ const MediaLibrary = () => {
 
       </div>
 
-      {/* Messages */}
+      {/* Error Message */}
+
       {error && (
         <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <AlertCircle size={18} className="mt-0.5 shrink-0" />
 
-          {error}
+          <AlertCircle
+            size={18}
+            className="mt-0.5 shrink-0"
+          />
+
+          <span>{error}</span>
 
           <button
+            type="button"
             onClick={() => setError("")}
             className="ml-auto"
+            aria-label="Close error"
           >
             <X size={17} />
           </button>
+
         </div>
       )}
+
+      {/* Success Message */}
 
       {notice && (
         <div className="flex items-center justify-between rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+
           {notice}
 
-          <button onClick={() => setNotice("")}>
+          <button
+            type="button"
+            onClick={() => setNotice("")}
+            aria-label="Close notification"
+          >
             <X size={17} />
           </button>
+
         </div>
       )}
 
-      {/* Upload Info */}
+      {/* Upload Information */}
+
       <div className="rounded-2xl border border-dashed border-[#0CA6B7]/40 bg-[#E8F8F9] p-6">
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -365,6 +449,7 @@ const MediaLibrary = () => {
       </div>
 
       {/* Search */}
+
       <div className="rounded-2xl border border-[#E5EAF0] bg-white p-5">
 
         <div className="relative">
@@ -377,7 +462,10 @@ const MediaLibrary = () => {
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
             placeholder="Search images by file name..."
             className="w-full rounded-xl border border-[#E5EAF0] py-3 pl-11 pr-4 text-sm outline-none focus:border-[#0CA6B7]"
           />
@@ -391,6 +479,14 @@ const MediaLibrary = () => {
       </div>
 
       {/* Image Grid */}
+
+      {loading && media.length > 0 && (
+        <div className="flex items-center gap-2 text-sm text-[#536B89]">
+          <Loader2 size={16} className="animate-spin" />
+          Updating media...
+        </div>
+      )}
+
       {media.length > 0 ? (
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -403,6 +499,7 @@ const MediaLibrary = () => {
             >
 
               {/* Image */}
+
               <button
                 type="button"
                 onClick={() => setSelectedMedia(item)}
@@ -411,7 +508,7 @@ const MediaLibrary = () => {
 
                 <img
                   src={item.url}
-                  alt={item.name}
+                  alt={item.name || "Uploaded image"}
                   loading="lazy"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
@@ -426,6 +523,7 @@ const MediaLibrary = () => {
               </button>
 
               {/* Details */}
+
               <div className="p-4">
 
                 <h3
@@ -442,17 +540,25 @@ const MediaLibrary = () => {
                 <div className="mt-4 flex items-center justify-between">
 
                   <button
+                    type="button"
                     onClick={() => handleCopyURL(item.url)}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#0CA6B7] hover:underline"
                   >
-                    <Copy size={14} />
-                    Copy URL
+                    {copied ? (
+                      <Check size={14} />
+                    ) : (
+                      <Copy size={14} />
+                    )}
+
+                    {copied ? "Copied" : "Copy URL"}
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setMediaToDelete(item)}
                     className="rounded-lg p-2 text-red-500 hover:bg-red-50"
                     title="Delete Image"
+                    aria-label={`Delete ${item.name}`}
                   >
                     <Trash2 size={17} />
                   </button>
@@ -480,7 +586,9 @@ const MediaLibrary = () => {
           </h3>
 
           <p className="mt-2 text-sm text-[#8A9AAF]">
-            Upload your first image to get started.
+            {search
+              ? "Try another search keyword."
+              : "Upload your first image to get started."}
           </p>
 
         </div>
@@ -488,47 +596,59 @@ const MediaLibrary = () => {
       )}
 
       {/* Pagination */}
+
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between rounded-xl border border-[#E5EAF0] bg-white p-4">
+
+        <div className="flex flex-col gap-4 rounded-xl border border-[#E5EAF0] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
 
           <p className="text-sm text-[#536B89]">
             Page {pagination.page} of {pagination.totalPages}
           </p>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
 
             <button
-              disabled={pagination.page <= 1}
-              onClick={async () => {
-                // Pagination navigation is handled in the next enhancement.
-                setError("Use search or refresh to update the current media list.");
-              }}
-              className="rounded-lg border border-[#E5EAF0] px-4 py-2 text-sm disabled:opacity-40"
+              type="button"
+              disabled={pagination.page <= 1 || loading}
+              onClick={() => handlePageChange(page - 1)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-4 py-2 text-sm font-medium text-[#536B89] hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
+              <ChevronLeft size={16} />
               Previous
             </button>
 
             <button
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => {
-                setError("Use search or refresh to update the current media list.");
-              }}
-              className="rounded-lg border border-[#E5EAF0] px-4 py-2 text-sm disabled:opacity-40"
+              type="button"
+              disabled={
+                pagination.page >= pagination.totalPages ||
+                loading
+              }
+              onClick={() => handlePageChange(page + 1)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E5EAF0] px-4 py-2 text-sm font-medium text-[#536B89] hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Next
+              <ChevronRight size={16} />
             </button>
 
           </div>
 
         </div>
+
       )}
 
       {/* Image Preview Modal */}
+
       {selectedMedia && (
 
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4">
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4"
+          onClick={() => setSelectedMedia(null)}
+        >
 
-          <div className="my-auto w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div
+            className="my-auto w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
 
             <div className="flex items-center justify-between border-b border-[#E5EAF0] p-5">
 
@@ -543,8 +663,10 @@ const MediaLibrary = () => {
               </div>
 
               <button
+                type="button"
                 onClick={() => setSelectedMedia(null)}
                 className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                aria-label="Close preview"
               >
                 <X size={20} />
               </button>
@@ -610,15 +732,21 @@ const MediaLibrary = () => {
               <div className="flex flex-wrap justify-end gap-3">
 
                 <button
+                  type="button"
                   onClick={() => handleCopyURL(selectedMedia.url)}
                   className="inline-flex items-center gap-2 rounded-xl border border-[#E5EAF0] px-4 py-3 text-sm font-semibold text-[#536B89]"
                 >
-                  {copied ? <Check size={17} /> : <Copy size={17} />}
+                  {copied ? (
+                    <Check size={17} />
+                  ) : (
+                    <Copy size={17} />
+                  )}
 
                   {copied ? "Copied" : "Copy Image URL"}
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setSelectedMedia(null)}
                   className="rounded-xl bg-[#0CA6B7] px-5 py-3 text-sm font-semibold text-white hover:bg-[#098B9A]"
                 >
@@ -636,6 +764,7 @@ const MediaLibrary = () => {
       )}
 
       {/* Delete Confirmation */}
+
       <ConfirmModal
         isOpen={Boolean(mediaToDelete)}
         title="Delete Image?"
@@ -643,7 +772,9 @@ const MediaLibrary = () => {
         confirmText={deleting ? "Deleting..." : "Delete"}
         onConfirm={handleDelete}
         onCancel={() => {
-          if (!deleting) setMediaToDelete(null);
+          if (!deleting) {
+            setMediaToDelete(null);
+          }
         }}
       />
 

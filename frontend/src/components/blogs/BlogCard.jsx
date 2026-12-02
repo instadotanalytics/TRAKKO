@@ -1,59 +1,55 @@
-import { ArrowUpRight, CalendarDays, Clock } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Image as ImageIcon, Clock } from "lucide-react";
 
 const BlogCard = ({ blog }) => {
-  return (
-    <article className="group bg-white border border-[#E5EAF0] rounded-2xl overflow-hidden hover:shadow-xl transition duration-300">
-      <Link to={`/blogs/${blog.slug}`} className="block overflow-hidden">
-        <img
-          src={blog.image}
-          alt={blog.title}
-          loading="lazy"
-          className="w-full h-56 object-cover group-hover:scale-105 transition duration-500"
-        />
-      </Link>
+  const [imageError, setImageError] = useState(false);
 
-      <div className="p-6">
-        <span className="inline-block bg-cyan-50 text-[#0CA6B7] text-xs font-semibold px-3 py-1.5 rounded-full">
-          {blog.category}
+  const image = blog.featuredImage || blog.image || "";
+  const category =
+    blog.category?.name || blog.categoryName || "General";
+
+  const readTime = blog.readTime || 2;
+  const blogUrl = `/blogs/${blog.slug}`;
+
+  return (
+    <Link
+      to={blogUrl}
+      title={blog.title}
+      className="group block min-w-0 bg-white"
+    >
+      {/* Featured Image */}
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#F1F7F8]">
+        {image && !imageError ? (
+          <img
+            src={image}
+            alt={blog.title || "Blog featured image"}
+            loading="lazy"
+            onError={() => setImageError(true)}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-[#0CA6B7]">
+            <ImageIcon size={48} strokeWidth={1.5} />
+          </div>
+        )}
+      </div>
+
+      {/* Blog Information */}
+      <div className="pt-5">
+        {/* Category */}
+        <span className="inline-flex items-center rounded-full bg-[#E5F6F8] px-4 py-1.5 text-sm font-medium text-[#0CA6B7]">
+          {category}
         </span>
 
-        <Link to={`/blogs/${blog.slug}`}>
-          <h2 className="text-xl font-bold text-[#111827] mt-4 leading-7 group-hover:text-[#0CA6B7] transition">
-            {blog.title}
-          </h2>
-        </Link>
+        {/* Title */}
+        <h3 className="mt-4 line-clamp-2 min-h-[56px] text-lg font-bold leading-[1.5] text-[#111827] transition-colors duration-300 group-hover:text-[#0CA6B7] sm:text-xl">
+          {blog.title}
+        </h3>
 
-        <p className="text-[#536B89] text-sm leading-7 mt-3">
-          {blog.excerpt}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-4 text-xs text-[#536B89] mt-5">
-          <span className="flex items-center gap-1.5">
-            <CalendarDays size={14} />
-            {blog.date}
-          </span>
-
-          <span className="flex items-center gap-1.5">
-            <Clock size={14} />
-            {blog.readTime}
-          </span>
-        </div>
-
-        <div className="border-t border-[#E5EAF0] mt-5 pt-5 flex justify-between items-center">
-          <span className="text-sm font-medium text-[#536B89]">
-            {blog.author}
-          </span>
-
-          <Link
-            to={`/blogs/${blog.slug}`}
-            className="text-[#0CA6B7] font-semibold text-sm inline-flex items-center gap-2"
-          >
-            Read More <ArrowUpRight size={17} />
-          </Link>
-        </div>
+      
       </div>
-    </article>
+    </Link>
   );
 };
 

@@ -2,7 +2,7 @@ import { Helmet } from "react-helmet-async";
 
 import BlogsHero from "../../components/blogs/BlogsHero";
 import BlogList from "./BlogList";
-import BlogNewsletter from "../../components/blogs/BlogNewsletter";
+
 
 const Blogs = () => {
   return (
@@ -18,10 +18,8 @@ const Blogs = () => {
 
       <main>
         <BlogsHero />
-
         <BlogList />
-
-        <BlogNewsletter />
+      
       </main>
     </>
   );

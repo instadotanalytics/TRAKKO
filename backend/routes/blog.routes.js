@@ -4,6 +4,7 @@ const router = express.Router();
 
 const {
   createBlog,
+  uploadBlogImage,
   getPublicBlogs,
   getPublicBlogBySlug,
   getAdminBlogs,
@@ -17,18 +18,23 @@ const {
   authorize,
 } = require("../middleware/auth.middleware");
 
+const upload = require("../middleware/upload.middleware");
+
 // ======================================
 // PUBLIC BLOG ROUTES
 // ======================================
 
+// Get all published blogs
 router.get("/", getPublicBlogs);
 
+// Get single published blog by slug
 router.get("/slug/:slug", getPublicBlogBySlug);
 
 // ======================================
 // ADMIN BLOG ROUTES
 // ======================================
 
+// Get all admin blogs
 router.get(
   "/admin",
   protect,
@@ -36,6 +42,7 @@ router.get(
   getAdminBlogs
 );
 
+// Get single admin blog
 router.get(
   "/admin/:id",
   protect,
@@ -43,6 +50,16 @@ router.get(
   getAdminBlogById
 );
 
+// Upload blog featured image
+router.post(
+  "/admin/upload-image",
+  protect,
+  authorize("superadmin", "admin"),
+  upload.single("image"),
+  uploadBlogImage
+);
+
+// Create blog
 router.post(
   "/admin",
   protect,
@@ -50,6 +67,7 @@ router.post(
   createBlog
 );
 
+// Update blog
 router.put(
   "/admin/:id",
   protect,
@@ -57,6 +75,7 @@ router.put(
   updateBlog
 );
 
+// Delete blog
 router.delete(
   "/admin/:id",
   protect,
