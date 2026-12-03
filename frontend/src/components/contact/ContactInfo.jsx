@@ -4,28 +4,24 @@ const contactItems = [
   {
     icon: Mail,
     title: "Email Us",
-    description: "Send us your questions or inquiries.",
     value: "hello@trakko.com",
     href: "mailto:hello@trakko.com",
   },
   {
     icon: Phone,
     title: "Call Us",
-    description: "Speak with our team.",
     value: "+1 (555) 123-4567",
     href: "tel:+15551234567",
   },
   {
     icon: MapPin,
     title: "Our Location",
-    description: "Find our business location.",
     value: "123 Innovation Way, Tech City",
     href: null,
   },
   {
     icon: Clock,
     title: "Business Hours",
-    description: "Get in touch during working hours.",
     value: "Mon - Fri: 9AM - 6PM",
     href: null,
   },
@@ -33,74 +29,64 @@ const contactItems = [
 
 const ContactInfo = () => {
   return (
-    <section className="relative overflow-hidden bg-[#F7FAFC] py-16 sm:py-24">
-      {/* Background Decorative Elements */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:24px_24px] opacity-40"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-[#0CA6B7]/10 blur-[100px]"
-      />
-
-      <div className="container-custom relative z-10">
+    /* Plain background, no patterns or effects */
+    <section className="bg-[#F8FAFC] py-10 sm:py-16">
+      <div className="container-custom">
         
         {/* Header */}
-        <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-14">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#BCE9EC] bg-white px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-[#0CA6B7] shadow-sm">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0CA6B7]/60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0CA6B7]" />
+        <div className="mb-8 flex flex-col items-center justify-between gap-4 border-b border-[#E5EAF0] pb-5 sm:mb-12 sm:flex-row sm:items-end sm:pb-6">
+          <div className="text-center sm:text-left">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#BCE9EC] bg-white px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0CA6B7] shadow-sm sm:py-1.5 sm:text-[11px]">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0CA6B7]/60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#0CA6B7]" />
+              </span>
+              Get in Touch
             </span>
-            Contact Information
-          </span>
-          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl">
-            We're Here to Help
-          </h2>
-          <p className="mt-3 text-sm leading-7 text-[#536B89] sm:text-base">
-            Reach out to our team for product information, business inquiries, and support.
-          </p>
+            <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#111827] sm:mt-3 sm:text-3xl">
+              We're Here to Help
+            </h2>
+            <p className="mt-1 text-xs text-[#536B89] sm:text-sm">
+              Reach out to our team for product information, business inquiries, and support.
+            </p>
+          </div>
+          
+          <div className="hidden text-[#0CA6B7] opacity-50 sm:block">
+            <Mail size={40} strokeWidth={1} />
+          </div>
         </div>
 
-        {/* Compact Floating Cards Grid */}
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Responsive Grid */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4 lg:gap-8">
           {contactItems.map((item) => (
             <div
               key={item.title}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.05)] transition-all duration-500 hover:-translate-y-1.5 hover:border-[#BCE9EC] hover:shadow-[0_20px_40px_-16px_rgba(12,166,183,0.3)] sm:p-6"
+              className="group relative flex items-center gap-4 rounded-xl border border-[#E5EAF0] bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#0CA6B7] hover:shadow-[0_20px_40px_-15px_rgba(12,166,183,0.2)] sm:mt-6 sm:flex-col sm:items-center sm:rounded-2xl sm:p-6 sm:pt-10"
             >
-              {/* Decorative Corner Gradient Line */}
-              <div className="absolute right-0 top-0 h-16 w-16 overflow-hidden rounded-tr-2xl">
-                <div className="absolute -right-8 -top-8 h-16 w-16 rotate-45 bg-gradient-to-br from-[#0CA6B7]/20 to-transparent transition-transform duration-500 group-hover:scale-150" />
+              {/* Unified Cyan Icon */}
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg shadow-sm transition-transform duration-300 group-hover:scale-110 sm:absolute sm:-top-6 sm:h-14 sm:w-14 sm:rounded-2xl sm:bg-white sm:p-1 sm:shadow-md">
+                <div className="flex h-full w-full items-center justify-center rounded-lg bg-[#EAF9FA] text-[#0CA6B7] sm:rounded-xl">
+                  <item.icon size={18} className="sm:size-[22px]" />
+                </div>
               </div>
 
-              {/* Icon */}
-              <div className="relative z-10 mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#F7FAFC] text-[#0CA6B7] ring-1 ring-[#E5EAF0] transition-all duration-500 group-hover:scale-110 group-hover:bg-[#0CA6B7] group-hover:text-white group-hover:ring-[#0CA6B7] group-hover:shadow-[0_8px_16px_-8px_rgba(12,166,183,0.6)]">
-                <item.icon size={20} className="transition-transform duration-500 group-hover:-rotate-6" />
-              </div>
-
-              {/* Content */}
-              <div className="relative z-10 flex flex-1 flex-col">
-                <h3 className="text-base font-bold text-[#111827]">
+              {/* Text Content */}
+              <div className="min-w-0 flex-1 sm:mt-2 sm:text-center">
+                <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#8493A7] sm:text-sm">
                   {item.title}
                 </h3>
-                <p className="mt-1 text-[13px] leading-5 text-[#536B89]">
-                  {item.description}
-                </p>
-
-                {/* Value / Link */}
-                <div className="mt-auto pt-4">
+                
+                <div className="mt-0.5 sm:mt-3 sm:w-full sm:border-t sm:border-dashed sm:border-[#E5EAF0] sm:pt-4">
                   {item.href ? (
                     <a
                       href={item.href}
-                      className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#0CA6B7] transition-colors hover:text-[#0B93A2]"
+                      className="inline-flex items-center gap-1 text-[13px] font-bold text-[#111827] transition-colors hover:text-[#0CA6B7] sm:gap-1.5 sm:text-[15px]"
                     >
-                      {item.value}
-                      <ArrowUpRight size={14} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      <span className="truncate">{item.value}</span>
+                      <ArrowUpRight size={14} className="shrink-0 text-[#8493A7] transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-[#0CA6B7]" />
                     </a>
                   ) : (
-                    <p className="text-[13px] font-semibold text-[#0CA6B7] break-words">
+                    <p className="text-[13px] font-bold leading-snug text-[#111827] sm:text-[15px]">
                       {item.value}
                     </p>
                   )}
@@ -109,6 +95,7 @@ const ContactInfo = () => {
             </div>
           ))}
         </div>
+
       </div>
     </section>
   );

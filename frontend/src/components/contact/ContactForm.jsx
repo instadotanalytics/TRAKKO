@@ -9,7 +9,7 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
-  ArrowRight,
+  ArrowUpRight,
 } from "lucide-react";
 
 import { submitContactForm } from "../../services/contactService";
@@ -76,106 +76,115 @@ const ContactForm = () => {
   };
 
   const inputBaseClass =
-    "w-full rounded-lg border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[#0CA6B7] focus:ring-1 focus:ring-[#0CA6B7]";
+    "w-full rounded-xl border border-[#E5EAF0] bg-[#F8FAFC] py-2.5 pl-10 pr-3 text-sm text-[#111827] outline-none transition-all duration-300 placeholder:text-[#8493A7] focus:border-[#0CA6B7] focus:bg-white focus:ring-4 focus:ring-[#0CA6B7]/10";
 
   return (
-    <section id="contact-form" className="bg-white py-16 sm:py-24">
+    /* Reduced top padding */
+    <section id="contact-form" className="bg-[#F7FAFC] pt-8 pb-16 sm:pt-10 sm:pb-24">
       <div className="container-custom">
-        <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
           
           {/* Left Content */}
-          <div className="flex flex-col pt-4">
-            <h2 className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
-              Tell Us How We Can Help Your Business
+          <div className="flex flex-col">
+            
+            {/* Top Text */}
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-[#111827] sm:text-4xl">
+              Tell Us How We Can <br className="hidden sm:block" /> Help Your Business
             </h2>
 
-            <p className="mt-4 text-base leading-7 text-gray-600">
-              Whether you want to learn more about workforce management,
-              explore product features, or discuss your business requirements,
-              send us a message.
+            <p className="mt-4 text-sm leading-7 text-[#536B89] sm:text-base">
+              Whether you want to learn more about workforce management, explore product features, or discuss your business requirements, send us a message.
             </p>
 
-            {/* Checklist */}
-            <div className="mt-8 space-y-4 border-t border-gray-100 pt-8">
+            {/* Compact Checklist Pills */}
+            <div className="mt-6 flex flex-col gap-2.5">
               {[
                 "Get information about TRAKKO features",
                 "Discuss your workforce management needs",
                 "Ask about product demonstrations",
                 "Connect with our business team",
               ].map((item) => (
-                <div key={item} className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EAF9FA] text-[#0CA6B7]">
-                    <CheckCircle2 size={14} strokeWidth={2.5} />
+                <div 
+                  key={item} 
+                  className="flex items-center gap-3 rounded-xl border border-[#E5EAF0] bg-white px-3.5 py-2.5 shadow-sm"
+                >
+                  <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EAF9FA] text-[#0CA6B7]">
+                    <CheckCircle2 size={12} strokeWidth={3} />
                   </div>
-                  <span className="text-sm font-medium text-gray-700">
+                  <span className="text-sm font-semibold text-[#334155]">
                     {item}
                   </span>
                 </div>
               ))}
             </div>
 
-            {/* Demo Section */}
-            <div className="mt-10 rounded-xl border border-gray-200 bg-gray-50 p-6">
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white border border-gray-200 text-[#0CA6B7]">
-                  <MessageSquare size={20} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-gray-900">
-                    Prefer a Product Demo?
-                  </h3>
-                  <p className="mt-1 text-sm leading-6 text-gray-600">
-                    Explore TRAKKO and understand how its workforce management features work.
-                  </p>
-                  <a
-                    href="/book-a-demo"
-                    className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-[#0CA6B7] hover:text-[#0B93A2]"
-                  >
-                    Book a Demo
-                    <ArrowRight size={14} />
+            {/* Reference-Style Demo Card */}
+            <div className="relative mt-8 overflow-hidden rounded-2xl border border-[#DCE5ED] bg-[#F0FBFC] p-6">
+              <div className="absolute -right-6 -bottom-6 h-32 w-32 rounded-full bg-[#0CA6B7]/5 blur-2xl" />
+              
+              <div className="relative z-10">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0CA6B7] text-white shadow-sm">
+                      <MessageSquare size={20} />
+                    </div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#0CA6B7]">
+                      Our Demo
+                    </span>
+                  </div>
+                  
+                  <a href="/book-a-demo" className="flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0CA6B7] shadow-sm hover:bg-[#0CA6B7] hover:text-white transition-colors">
+                    Book now <ArrowUpRight size={12} />
                   </a>
                 </div>
+
+                <h3 className="mt-4 text-lg font-bold text-[#111827]">
+                  Prefer a Product Demo?
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-[#536B89]">
+                  Explore TRAKKO and understand how its workforce management features work for your specific business needs.
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Contact Form Container */}
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8 md:p-10">
-            <h3 className="text-xl font-bold text-gray-900">Send Us a Message</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Fill in the details below and we will get back to you shortly.
-            </p>
+          {/* Contact Form Container (Redesigned) */}
+          <div className="rounded-3xl border border-[#E5EAF0] bg-white p-6 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.05)] sm:p-8">
+            <div className="mb-6 border-b border-[#E5EAF0] pb-5">
+              <h3 className="text-xl font-bold text-[#111827]">Send Us a Message</h3>
+              <p className="mt-1 text-sm text-[#536B89]">Fill out the form and we'll get back to you within 24 hours.</p>
+            </div>
 
             {/* Success / Error Message */}
             {message && (
               <div
                 role="status"
                 aria-live="polite"
-                className={`mt-6 flex items-start gap-3 rounded-lg border p-4 ${
+                className={`mb-6 flex items-start gap-3 rounded-xl border p-4 ${
                   messageType === "success"
                     ? "border-green-200 bg-green-50 text-green-800"
                     : "border-red-200 bg-red-50 text-red-800"
                 }`}
               >
                 {messageType === "success" ? (
-                  <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
+                  <CheckCircle2 size={20} className="shrink-0 mt-0.5" />
                 ) : (
-                  <AlertCircle size={18} className="shrink-0 mt-0.5" />
+                  <AlertCircle size={20} className="shrink-0 mt-0.5" />
                 )}
-                <span className="text-sm font-medium">{message}</span>
+                <span className="text-sm font-semibold">{message}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
               
               {/* Name & Email Grid */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                    Full Name <span className="text-red-500">*</span>
+                  <label className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#536B89]">
+                    Full Name <span className="text-[#0CA6B7]">*</span>
                   </label>
                   <div className="relative">
-                    <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8493A7]" />
                     <input
                       type="text"
                       name="name"
@@ -190,11 +199,11 @@ const ContactForm = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                    Email Address <span className="text-red-500">*</span>
+                  <label className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#536B89]">
+                    Email Address <span className="text-[#0CA6B7]">*</span>
                   </label>
                   <div className="relative">
-                    <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8493A7]" />
                     <input
                       type="email"
                       name="email"
@@ -211,11 +220,11 @@ const ContactForm = () => {
               {/* Phone & Company Grid */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+                  <label className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#536B89]">
                     Phone Number
                   </label>
                   <div className="relative">
-                    <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8493A7]" />
                     <input
                       type="tel"
                       name="phone"
@@ -228,11 +237,11 @@ const ContactForm = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+                  <label className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#536B89]">
                     Company Name
                   </label>
                   <div className="relative">
-                    <Building2 size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Building2 size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8493A7]" />
                     <input
                       type="text"
                       name="company"
@@ -247,8 +256,8 @@ const ContactForm = () => {
 
               {/* Subject */}
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                  Subject <span className="text-red-500">*</span>
+                <label className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#536B89]">
+                  Subject <span className="text-[#0CA6B7]">*</span>
                 </label>
                 <input
                   type="text"
@@ -257,14 +266,14 @@ const ContactForm = () => {
                   value={formData.subject}
                   onChange={handleChange}
                   placeholder="How can we help?"
-                  className={`${inputBaseClass} pl-4`}
+                  className={`${inputBaseClass} pl-3.5`}
                 />
               </div>
 
               {/* Message */}
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                  Your Message <span className="text-red-500">*</span>
+                <label className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#536B89]">
+                  Your Message <span className="text-[#0CA6B7]">*</span>
                 </label>
                 <textarea
                   name="message"
@@ -274,32 +283,37 @@ const ContactForm = () => {
                   value={formData.message}
                   onChange={handleChange}
                   placeholder="Tell us about your requirements..."
-                  className={`${inputBaseClass} resize-none pl-4`}
+                  className={`${inputBaseClass} resize-none pl-3.5`}
                 />
               </div>
 
-              {/* Submit Button */}
+              {/* Submit Button with Shine Effect */}
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#0CA6B7] py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B93A2] focus:outline-none focus:ring-2 focus:ring-[#0CA6B7] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                className="group relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#0CA6B7] py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(12,166,183,0.6)] transition-all duration-300 hover:bg-[#0B93A2] hover:shadow-[0_12px_24px_-10px_rgba(12,166,183,0.8)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? (
-                  <>
-                    <Loader2 size={18} className="animate-spin" />
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    Send Message
-                    <Send size={16} />
-                  </>
-                )}
+                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                
+                <span className="relative flex items-center gap-2">
+                  {loading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      Send Message
+                      <Send size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </>
+                  )}
+                </span>
               </button>
 
-              <p className="text-center text-xs text-gray-500">
-                Your information will be securely submitted to the TRAKKO team.
-              </p>
+              <div className="flex items-center justify-center gap-1.5 text-center text-[11px] font-medium text-[#8493A7]">
+                <CheckCircle2 size={13} className="text-[#0CA6B7]" />
+                Your information is securely submitted to the TRAKKO team.
+              </div>
             </form>
           </div>
         </div>
