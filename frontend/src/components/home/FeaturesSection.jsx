@@ -36,7 +36,6 @@ const features = [
 ];
 
 const categories = ["All", "People", "Time & Field", "Pay & Records"];
-const GAP = 12; // gap-3
 
 const FeaturesSection = () => {
   const scrollerRef = useRef(null);
@@ -62,7 +61,9 @@ const FeaturesSection = () => {
   const step = (dir) => {
     const el = scrollerRef.current;
     if (!el || !el.firstElementChild) return;
-    el.scrollBy({ left: dir * (el.firstElementChild.offsetWidth + GAP), behavior: "smooth" });
+    const cardWidth = el.firstElementChild.getBoundingClientRect().width;
+    const gap = 16; 
+    el.scrollBy({ left: dir * (cardWidth + gap), behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -78,7 +79,6 @@ const FeaturesSection = () => {
     requestAnimationFrame(update);
   }, [active, update]);
 
-  // Mouse drag to scroll (touch and trackpad already scroll natively)
   const onPointerDown = (e) => {
     if (e.pointerType !== "mouse") return;
     const el = scrollerRef.current;
@@ -108,38 +108,55 @@ const FeaturesSection = () => {
   };
 
   const arrow =
-    "flex h-8 w-8 items-center justify-center rounded-full border border-[#E5EAF0] bg-white text-[#536B89] transition-colors hover:border-[#0CA6B7] hover:text-[#0CA6B7] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#E5EAF0] disabled:hover:text-[#536B89]";
+    "flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-200 hover:border-teal-500 hover:text-teal-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:text-slate-500";
 
   return (
-    <section className="bg-white py-10 sm:py-12 lg:py-16">
-      <style>{`.tk-noscroll{scrollbar-width:none;-ms-overflow-style:none}.tk-noscroll::-webkit-scrollbar{display:none}`}</style>
+    <section className="relative overflow-hidden bg-slate-50/60 py-12 sm:py-16">
+      {/* Ambient Background */}
+      <div className="pointer-events-none absolute left-0 top-0 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-400/5 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-[400px] w-[400px] translate-x-1/3 translate-y-1/3 rounded-full bg-cyan-400/5 blur-3xl" />
 
-      <div className="mx-auto w-full max-w-[1300px] px-4 sm:px-6 lg:px-8">
-        {/* Heading */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold leading-tight tracking-tight text-[#111827] sm:text-3xl">
-              Everything you need to manage your workforce
+      <style>{`
+        .tk-noscroll::-webkit-scrollbar { display: none; }
+        .tk-noscroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .fade-mask { 
+          mask-image: linear-gradient(to right, transparent, black 1%, black 99%, transparent); 
+          -webkit-mask-image: linear-gradient(to right, transparent, black 1%, black 99%, transparent); 
+        }
+      `}</style>
+
+      <div className="relative mx-auto w-full max-w-[1300px] px-4 sm:px-6 lg:px-8">
+        
+        {/* Header Section */}
+        <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+          <div className="max-w-xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-teal-600">
+              Powerful Modules
+            </span>
+            <h2 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+              Everything you need to{" "}
+              <span className="bg-gradient-to-r from-teal-500 to-cyan-600 bg-clip-text text-transparent">
+                manage your workforce
+              </span>
             </h2>
-            <p className="mt-2 text-sm leading-6 text-[#536B89] sm:text-base">
-              From onboarding to payroll, attendance and reporting, in one platform.
+            <p className="mt-2 text-sm leading-relaxed text-slate-500 sm:text-base">
+              From onboarding to payroll, attendance and reporting, in one unified platform.
             </p>
           </div>
 
           <Link
             to="/features"
-            className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[#0CA6B7] transition-colors hover:text-[#098C9B]"
+            className="group inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-slate-800"
           >
             Explore all features
-            <ArrowRight size={16} />
+            <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
         </div>
 
-        {/* Filters + arrows */}
-        <div className="mt-6 flex items-center justify-between gap-3">
-          <div className="tk-noscroll -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Feature categories">
+        {/* Professional Categories & Navigation */}
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="tk-noscroll -mx-4 flex w-full gap-1 overflow-x-auto rounded-xl bg-slate-100/80 p-1 px-4 sm:mx-0 sm:w-auto sm:px-1" role="tablist">
             {categories.map((c) => {
-              const count = c === "All" ? features.length : features.filter((f) => f.group === c).length;
               const on = c === active;
               return (
                 <button
@@ -148,14 +165,13 @@ const FeaturesSection = () => {
                   role="tab"
                   aria-selected={on}
                   onClick={() => setActive(c)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  className={`flex shrink-0 items-center justify-center rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-200 ${
                     on
-                      ? "border-[#0CA6B7] bg-[#0CA6B7] text-white"
-                      : "border-[#E5EAF0] bg-white text-[#536B89] hover:border-[#0CA6B7] hover:text-[#0CA6B7]"
+                      ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
+                      : "text-slate-500 hover:bg-slate-200/50 hover:text-slate-700"
                   }`}
                 >
                   {c}
-                  <span className={`text-xs ${on ? "text-white/80" : "text-[#8493A7]"}`}>{count}</span>
                 </button>
               );
             })}
@@ -171,66 +187,82 @@ const FeaturesSection = () => {
           </div>
         </div>
 
-        {/* Two-row horizontal scroller */}
-        <div
-          ref={scrollerRef}
-          onScroll={update}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onPointerLeave={endDrag}
-          onClickCapture={onClickCapture}
-          role="region"
-          aria-label="Features"
-          tabIndex={0}
-          className={`tk-noscroll -mx-4 mt-4 grid auto-cols-[82%] grid-flow-col grid-rows-2 gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:mx-0 sm:auto-cols-[300px] sm:scroll-px-0 sm:px-0 lg:auto-cols-[calc((100%-1.5rem)/3)] xl:auto-cols-[calc((100%-2.25rem)/4)] ${
-            dragging ? "cursor-grabbing select-none" : "snap-x snap-mandatory sm:cursor-grab"
-          }`}
-        >
-          {visible.map((f) => {
-            const Icon = f.icon;
-            return (
-              <Link
-                key={f.title}
-                to="/features"
-                draggable={false}
-                className="group relative flex snap-start gap-3 rounded-xl border border-[#E5EAF0] bg-white p-4 transition-colors hover:border-[#0CA6B7]"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF9FA] text-[#0CA6B7] transition-colors group-hover:bg-[#0CA6B7] group-hover:text-white">
-                  <Icon size={18} strokeWidth={1.8} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block pr-4 text-sm font-semibold text-[#111827]">{f.title}</span>
-                  <span className="mt-1 block text-xs leading-5 text-[#536B89]">{f.description}</span>
-                </span>
-                <ArrowUpRight
-                  size={14}
-                  className="absolute right-3 top-3 text-[#B0BECF] transition-colors group-hover:text-[#0CA6B7]"
-                />
-              </Link>
-            );
-          })}
+        {/* Compact Single-Row Scroller */}
+        <div className="fade-mask relative mt-4 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div
+            ref={scrollerRef}
+            onScroll={update}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerLeave={endDrag}
+            onClickCapture={onClickCapture}
+            role="region"
+            aria-label="Features"
+            tabIndex={0}
+            className={`tk-noscroll flex gap-4 overflow-x-auto pb-4 pt-2 ${
+              dragging ? "cursor-grabbing select-none" : "snap-x snap-mandatory sm:cursor-grab"
+            }`}
+          >
+            {visible.map((f) => {
+              const Icon = f.icon;
+              return (
+                <Link
+                  key={f.title}
+                  to="/features"
+                  draggable={false}
+                  className="group relative flex w-[75vw] shrink-0 snap-center flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all duration-200 hover:border-teal-400/50 hover:shadow-md sm:w-[320px] sm:p-5 sm:snap-start"
+                >
+                  <div className="relative z-10">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600 ring-1 ring-teal-100 transition-colors group-hover:bg-teal-500 group-hover:text-white group-hover:ring-0 sm:h-10 sm:w-10">
+                      <Icon size={18} strokeWidth={2} className="sm:h-5 sm:w-5" />
+                    </span>
+                    
+                    <h3 className="mt-3 pr-4 text-[15px] font-bold leading-tight text-slate-800 sm:mt-4 sm:text-base">
+                      {f.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-500 sm:mt-2">
+                      {f.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 relative z-10">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      {f.group}
+                    </span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-50 text-slate-400 transition-colors group-hover:bg-teal-50 group-hover:text-teal-600">
+                      <ArrowUpRight size={14} strokeWidth={2.5} />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Progress */}
-        <div className="mt-3 flex items-center gap-3">
-          <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-[#E5EAF0]" aria-hidden="true">
+        {/* Dynamic Scroll Indicator Line (Hidden on Desktop, shows on Mobile) */}
+        <div className="flex items-center justify-between gap-4 px-4 sm:hidden">
+          <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-slate-200/80 max-w-[120px]">
             <div
-              className="absolute inset-y-0 rounded-full bg-[#0CA6B7] transition-[left,width] duration-150"
+              className="absolute inset-y-0 rounded-full bg-teal-500 transition-[left,width] duration-100"
               style={{ width: `${thumb.w}%`, left: `${thumb.x}%` }}
             />
           </div>
-          <span className="shrink-0 text-xs text-[#8493A7]">
-            {visible.length} of {features.length} features
+          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Scroll →
           </span>
         </div>
 
-        {/* Compliance note */}
-        <p className="mt-6 flex items-start gap-2 text-xs leading-5 text-[#8493A7]">
-          <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[#0CA6B7]" />
-          TRAKKO provides tools to organize HR and workforce records. Statutory calculations, filings and
-          compliance obligations should be verified according to applicable laws and business requirements.
-        </p>
+        {/* Clean Compliance Note */}
+        <div className="mt-6 flex justify-center">
+          <p className="flex max-w-2xl items-start gap-2.5 rounded-xl bg-white/60 px-4 py-3 text-[12px] leading-relaxed text-slate-500 ring-1 ring-slate-200/60 sm:items-center">
+            <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-teal-500 sm:mt-0" />
+            <span>
+              TRAKKO provides tools to organize HR records. Statutory calculations and compliance obligations should be verified according to applicable laws.
+            </span>
+          </p>
+        </div>
+
       </div>
     </section>
   );

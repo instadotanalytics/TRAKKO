@@ -6,6 +6,9 @@ import {
   Loader2,
   AlertCircle,
   Send,
+  Phone,
+  MessageCircle,
+  Mail,
 } from "lucide-react";
 
 import { subscribeNewsletter } from "../../services/newsletterService";
@@ -72,7 +75,7 @@ const socialLinks = [
 ];
 
 const linkClass =
-  "text-[13px] text-[#CBE4E8] hover:text-[#4AE0EC] transition-colors";
+  "text-[14px] text-[#CBE4E8] hover:text-[#4AE0EC] transition-colors flex items-center gap-2";
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Footer = () => {
@@ -116,9 +119,11 @@ const Footer = () => {
   };
 
   return (
-    <footer className="relative overflow-hidden text-white">
-      {/* Top Layered Teal Waves */}
-      <div className="relative h-14 w-full overflow-hidden sm:h-20">
+    // Outer footer no longer has a dark background, it just holds the elements
+    <footer className="relative text-white">
+      
+      {/* Top Layered Teal Waves - White background stops the black line */}
+      <div className="relative h-14 w-full overflow-hidden bg-white sm:h-20">
         <svg
           viewBox="0 0 1440 110"
           preserveAspectRatio="none"
@@ -140,18 +145,21 @@ const Footer = () => {
         </svg>
       </div>
 
-      {/* Main Footer Body */}
-      <div className="-mt-px bg-gradient-to-b from-[#053037] via-[#04262C] to-[#031C21]">
+      {/* Main Footer Body - Solid colors and no negative margins needed now */}
+      <div className="bg-gradient-to-b from-[#053037] via-[#04262C] to-[#031C21]">
+        
         {/* Subtle Ambient Glow */}
         <div
           className="pointer-events-none absolute right-0 top-20 h-72 w-72 rounded-full bg-[#0CA6B7]/10 blur-3xl"
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-6 sm:px-6 sm:pt-8">
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-[1.4fr_0.8fr_0.8fr_0.9fr_1.45fr]">
+        <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-6 sm:px-6 sm:pt-8">
+          
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-[1.5fr_0.8fr_0.8fr_0.9fr_1.1fr_1.5fr] lg:gap-4">
+            
             {/* Brand Column */}
-            <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+            <div className="col-span-2 sm:col-span-3 lg:col-span-1 pr-4">
               <Link to="/" className="inline-flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#10B8C9] text-lg font-extrabold text-white shadow-md shadow-[#10B8C9]/25">
                   T
@@ -169,7 +177,7 @@ const Footer = () => {
                 </span>
               </Link>
 
-              <p className="mt-4 max-w-xs text-[13px] leading-6 text-[#B7D5D9]">
+              <p className="mt-4 max-w-xs text-[14px] leading-6 text-[#B7D5D9]">
                 Manage employees, attendance, payroll, leaves, expenses and
                 field operations from one platform.
               </p>
@@ -196,13 +204,13 @@ const Footer = () => {
             {/* Company & Platform Columns */}
             {columns.map((col) => (
               <div key={col.title}>
-                <h3 className="text-sm font-bold">
+                <h3 className="text-[15px] font-bold">
                   <span className="text-white" style={{ color: "#FFFFFF" }}>
                     {col.title}
                   </span>
                 </h3>
                 <span className="mb-4 mt-1.5 block h-0.5 w-6 rounded-full bg-[#10B8C9]" />
-                <ul className="space-y-2.5">
+                <ul className="space-y-3">
                   {col.links.map((item) => (
                     <li key={item.name}>
                       <Link to={item.path} className={linkClass}>
@@ -216,13 +224,13 @@ const Footer = () => {
 
             {/* Get Started Column */}
             <div>
-              <h3 className="text-sm font-bold">
+              <h3 className="text-[15px] font-bold">
                 <span className="text-white" style={{ color: "#FFFFFF" }}>
                   Get Started
                 </span>
               </h3>
               <span className="mb-4 mt-1.5 block h-0.5 w-6 rounded-full bg-[#10B8C9]" />
-              <ul className="space-y-2.5">
+              <ul className="space-y-3">
                 <li>
                   <Link to="/book-a-demo" className={linkClass}>
                     Book a Demo
@@ -241,19 +249,54 @@ const Footer = () => {
               </ul>
             </div>
 
+            {/* Personal Information Column */}
+            <div>
+              <h3 className="text-[15px] font-bold leading-tight">
+                <span className="text-white" style={{ color: "#FFFFFF" }}>
+                  Personal <br className="hidden lg:block" /> Information
+                </span>
+              </h3>
+              <span className="mb-4 mt-1.5 block h-0.5 w-6 rounded-full bg-[#10B8C9]" />
+              <ul className="space-y-3">
+                <li>
+                  <a href="tel:+911234567890" className={linkClass}>
+                    <Phone size={15} className="text-[#10B8C9] shrink-0" />
+                    +91 12345 67890
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://wa.me/911234567890"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={linkClass}
+                  >
+                    <MessageCircle size={15} className="text-[#10B8C9] shrink-0" />
+                    +91 12345 67890
+                  </a>
+                </li>
+                <li>
+                  <a href="mailto:support@trakko.si" className={linkClass}>
+                    <Mail size={15} className="text-[#10B8C9] shrink-0" />
+                    support@trakko.si
+                  </a>
+                </li>
+              </ul>
+            </div>
+
             {/* Right: "Stay Updated" Newsletter Card */}
-            <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+            <div className="col-span-2 sm:col-span-3 lg:col-span-1 lg:ml-auto lg:w-full lg:max-w-[300px]">
               <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 backdrop-blur-sm">
                 <div className="flex items-center gap-2">
                   <Send size={16} className="text-[#18CBE0]" />
-                  <h2 className="text-sm font-bold">
+                  <h2 className="text-[15px] font-bold">
                     <span className="text-white" style={{ color: "#FFFFFF" }}>
                       Stay Updated
                     </span>
                   </h2>
                 </div>
 
-                <p className="mt-2 text-xs leading-5 text-[#B7D5D9]">
+                <p className="mt-2 text-[13px] leading-5 text-[#B7D5D9]">
                   Get product updates, HR insights and TRAKKO news. No spam,
                   unsubscribe anytime.
                 </p>
@@ -266,18 +309,18 @@ const Footer = () => {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="Enter your email"
                       aria-label="Email address"
-                      className="h-8 min-w-0 flex-1 bg-transparent px-2.5 text-xs text-gray-900 placeholder:text-gray-400 outline-none"
+                      className="h-9 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none"
                     />
                     <button
                       type="submit"
                       disabled={loading}
                       aria-label="Subscribe to newsletter"
-                      className="flex h-8 w-9 shrink-0 items-center justify-center rounded-lg bg-[#10B8C9] text-white transition-colors hover:bg-[#0CA6B7] disabled:opacity-60"
+                      className="flex h-9 w-10 shrink-0 items-center justify-center rounded-lg bg-[#10B8C9] text-white transition-colors hover:bg-[#0CA6B7] disabled:opacity-60"
                     >
                       {loading ? (
-                        <Loader2 size={15} className="animate-spin" />
+                        <Loader2 size={16} className="animate-spin" />
                       ) : (
-                        <ArrowRight size={15} />
+                        <ArrowRight size={16} />
                       )}
                     </button>
                   </div>
@@ -285,16 +328,16 @@ const Footer = () => {
                   {message && (
                     <div
                       role="status"
-                      className={`mt-2.5 flex items-center gap-1.5 text-[11px] ${
+                      className={`mt-2.5 flex items-center gap-1.5 text-[12px] ${
                         messageType === "success"
                           ? "text-emerald-300"
                           : "text-rose-300"
                       }`}
                     >
                       {messageType === "success" ? (
-                        <CheckCircle2 size={13} className="shrink-0" />
+                        <CheckCircle2 size={14} className="shrink-0" />
                       ) : (
-                        <AlertCircle size={13} className="shrink-0" />
+                        <AlertCircle size={14} className="shrink-0" />
                       )}
                       <span>{message}</span>
                     </div>
@@ -302,15 +345,16 @@ const Footer = () => {
                 </form>
               </div>
             </div>
+            
           </div>
 
-          {/* Bottom Divider & Copyright Bar */}
+          {/* Bottom Copyright Bar */}
           <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-5 sm:flex-row">
-            <p className="text-xs text-[#9BC0C6]">
+            <p className="text-[13px] text-[#9BC0C6]">
               &copy; {currentYear} TRAKKO. All rights reserved.
             </p>
 
-            <div className="flex items-center gap-4 text-xs text-[#CBE4E8]">
+            <div className="flex items-center gap-4 text-[13px] text-[#CBE4E8]">
               <Link
                 to="/privacy-policy"
                 className="transition-colors hover:text-[#4AE0EC]"
