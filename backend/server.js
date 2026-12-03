@@ -19,6 +19,12 @@ const {
 const app = express();
 
 // ======================================
+// TRUST PROXY (RENDER CONFIGURATION)
+// ======================================
+
+app.set("trust proxy", 1);
+
+// ======================================
 // SECURITY MIDDLEWARE
 // ======================================
 
@@ -133,16 +139,16 @@ const startServer = async () => {
       console.log("------------------------------------");
     });
 
-    // 3. Verify SMTP separately
+    // 3. Verify Email Service
     try {
-      console.log("Checking Gmail SMTP connection...");
+      console.log("Checking email service configuration...");
 
       await verifyEmailConnection();
 
-      console.log("Gmail SMTP connection verified.");
+      console.log("Email service check completed.");
     } catch (emailError) {
       console.error(
-        "SMTP CONNECTION FAILED:",
+        "EMAIL SERVICE ERROR:",
         emailError.message
       );
     }
