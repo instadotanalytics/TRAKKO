@@ -37,7 +37,7 @@ const ContactFAQ = () => {
   };
 
   return (
-    <section className="bg-[#F7FAFC] py-16 sm:py-24">
+    <section className="bg-[#ffff] py-16 sm:py-24">
       <div className="container-custom">
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.8fr] lg:gap-16">
           
