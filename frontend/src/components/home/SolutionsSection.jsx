@@ -114,12 +114,8 @@ const SolutionsSection = () => {
     <section className="overflow-hidden bg-[#F7FAFC] py-14 lg:py-20">
       <style>{`
         @keyframes trakko-marquee {
-          0% {
-            transform: translate3d(0, 0, 0);
-          }
-          100% {
-            transform: translate3d(-50%, 0, 0);
-          }
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
         }
         .trakko-marquee-track {
           animation: trakko-marquee 42s linear infinite;
@@ -130,9 +126,7 @@ const SolutionsSection = () => {
           animation-play-state: paused;
         }
         @media (prefers-reduced-motion: reduce) {
-          .trakko-marquee-track {
-            animation: none;
-          }
+          .trakko-marquee-track { animation: none; }
         }
       `}</style>
 
@@ -186,7 +180,6 @@ const SolutionsSection = () => {
 
       {/* Continuous Horizontal Scroll Marquee */}
       <div className="trakko-marquee-wrapper relative mt-9 overflow-hidden motion-reduce:overflow-x-auto">
-        {/* Left & Right Soft Gradient Fades */}
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#F7FAFC] to-transparent sm:w-20 lg:w-28" />
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#F7FAFC] to-transparent sm:w-20 lg:w-28" />
 
@@ -208,22 +201,18 @@ const SolutionsSection = () => {
                     key={`${loopIndex}-${solution.title}`}
                     className="group relative flex w-[295px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white p-5 transition-all duration-300 hover:border-[#BCE9EC] hover:shadow-lg hover:shadow-[#0CA6B7]/10 sm:w-[320px]"
                   >
-                    {/* Top Accent Line */}
                     <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-[#0CA6B7] transition-transform duration-300 group-hover:scale-x-100" />
 
                     <div>
-                      {/* Icon & Index */}
                       <div className="flex items-center justify-between">
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EAF9FA] text-[#0CA6B7] transition-colors duration-200 group-hover:bg-[#0CA6B7] group-hover:text-white">
                           <Icon size={18} strokeWidth={1.9} />
                         </div>
-
                         <span className="font-mono text-[11px] font-medium text-[#94A3B8]">
                           {String(index + 1).padStart(2, "0")}
                         </span>
                       </div>
 
-                      {/* Title & Description */}
                       <h3 className="mt-4 text-[15px] font-bold text-[#111827] transition-colors group-hover:text-[#098C9B]">
                         {solution.title}
                       </h3>
@@ -233,7 +222,6 @@ const SolutionsSection = () => {
                       </p>
                     </div>
 
-                    {/* Benefits & Link */}
                     <div className="mt-4 border-t border-[#E5EAF0] pt-3.5">
                       <div className="space-y-2">
                         {solution.benefits.map((benefit) => (
@@ -269,27 +257,29 @@ const SolutionsSection = () => {
         </div>
       </div>
 
-      {/* Compact Bottom CTA */}
+      {/* Compact, Stylish Bottom Banner */}
       <div className="container-custom">
-        <div className="mt-8 flex flex-col justify-between gap-5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#0CA6B7] to-[#098C9B] px-6 py-6 sm:px-8 lg:flex-row lg:items-center">
-          <div className="max-w-2xl">
-            <h3 className="text-xl font-bold text-white sm:text-2xl">
+        <div className="relative mt-8 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0CA6B7] via-[#0A9BA9] to-[#098C9B] px-6 py-6 text-center shadow-[0_8px_30px_-12px_rgba(12,166,183,0.4)] sm:px-10">
+          
+          <div 
+            className="pointer-events-none absolute inset-0 opacity-[0.08]"
+            style={{
+              backgroundImage: `radial-gradient(circle at 2px 2px, white 1px, transparent 0)`,
+              backgroundSize: '24px 24px'
+            }}
+          />
+          <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-white/20 blur-3xl" />
+
+          <div className="relative z-10 mx-auto max-w-3xl">
+            <h3 className="text-lg font-bold leading-tight text-white sm:text-xl md:text-2xl">
               One Platform. Different Teams. Better Coordination.
             </h3>
 
-            <p className="mt-1.5 text-sm leading-6 text-white/85">
+            <p className="mt-1.5 text-xs leading-5 text-white/85 sm:text-sm">
               Explore how TRAKKO can help organize your business&apos;s
               workforce management activities.
             </p>
           </div>
-
-          <a
-            href="/book-a-demo"
-            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#0CA6B7] shadow-sm transition hover:bg-[#F0FBFC] lg:self-auto"
-          >
-            Book a Free Demo
-            <ArrowRight size={16} />
-          </a>
         </div>
       </div>
     </section>

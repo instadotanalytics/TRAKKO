@@ -8,7 +8,6 @@ import {
   ShieldCheck,
   Headphones,
   Settings,
-  ArrowRight,
   Check,
   Pause,
   Play,
@@ -695,24 +694,14 @@ const WhyChooseUs = () => {
           </div>
         </div>
 
-        {/* Bottom CTA Strip */}
-        <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#BCE9EC] bg-white px-6 py-5 shadow-xs sm:flex-row sm:items-center">
-          <div>
-            <h3 className="text-lg font-bold text-[#111827] sm:text-xl">
-              Bring Your Workforce Operations Together
-            </h3>
-            <p className="mt-1 text-xs leading-5 text-[#536B89] sm:text-sm">
-              Explore the tools and capabilities available with TRAKKO.
-            </p>
-          </div>
-
-          <a
-            href="/book-a-demo"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#0CA6B7] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#0CA6B7]/20 transition hover:-translate-y-0.5 hover:bg-[#098C9B]"
-          >
-            Book a Demo
-            <ArrowRight size={16} />
-          </a>
+        {/* Bottom CTA Strip (Button Removed, Content Centered) */}
+        <div className="mt-8 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#BCE9EC] bg-white px-6 py-5 text-center shadow-xs">
+          <h3 className="text-lg font-bold text-[#111827] sm:text-xl">
+            Bring Your Workforce Operations Together
+          </h3>
+          <p className="max-w-xl text-xs leading-5 text-[#536B89] sm:text-sm">
+            Explore the tools and capabilities available with TRAKKO. Take control of your workforce management today.
+          </p>
         </div>
       </div>
     </section>

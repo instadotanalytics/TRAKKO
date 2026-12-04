@@ -41,7 +41,7 @@ const faqs = [
   {
     question: "Can I request a product demonstration?",
     answer:
-      "Yes. You can visit the Book a Demo page and submit your details to request a demonstration of the TRAKKO platform.",
+      "Yes. You can visit the Contact Us page and submit your details to request a demonstration of the TRAKKO platform.",
   },
 ];
 
@@ -59,7 +59,7 @@ const FeaturesFAQ = () => {
     : faqs;
 
   const supportCard = (
-    <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#06343B] via-[#052B31] to-[#031F24] p-5 shadow-lg shadow-slate-300/40 sm:p-6">
+    <div className="mt-6 flex min-h-[140px] flex-col justify-between rounded-2xl bg-gradient-to-br from-[#06343B] via-[#052B31] to-[#031F24] p-5 shadow-lg shadow-slate-300/40 sm:p-6">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10B8C9] text-white">
           <MessageCircle size={19} />
@@ -76,20 +76,14 @@ const FeaturesFAQ = () => {
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2.5">
-        <a
-          href="/book-a-demo"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B8C9] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0CA6B7]"
-        >
-          Book a Demo
-          <ArrowRight size={14} />
-        </a>
-
+      {/* Button is now aligned left and fits its text width */}
+      <div className="mt-5 flex w-full justify-start">
         <a
           href="/contact"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+          className="group flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-white hover:text-[#031F24]"
         >
           Contact Us
+          <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
         </a>
       </div>
     </div>

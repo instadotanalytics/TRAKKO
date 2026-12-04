@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   BarChart3,
   Check,
   FileText,
@@ -353,7 +351,6 @@ const Player = ({ t, index, lt, playing, setPlaying }) => {
   const { Scene } = steps[index];
   return (
     <div className="w-full overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white shadow-xl shadow-slate-200/70">
-      {/* browser bar */}
       <div className="flex items-center gap-3 border-b border-[#E5EAF0] bg-[#F8FAFC] px-3 py-2">
         <span className="flex gap-1.5" aria-hidden="true">
           <i className="h-2.5 w-2.5 rounded-full bg-[#F87171]" />
@@ -366,7 +363,6 @@ const Player = ({ t, index, lt, playing, setPlaying }) => {
         <span className="hidden text-[10px] font-semibold text-[#8493A7] sm:block">Demo data</span>
       </div>
 
-      {/* stage */}
       <div className="h-[350px] overflow-hidden bg-[#FBFDFE] p-4">
         <p className="mb-3 text-[11px] font-semibold text-[#0CA6B7]">
           Step {index + 1} of 4 · {steps[index].title}
@@ -376,7 +372,6 @@ const Player = ({ t, index, lt, playing, setPlaying }) => {
         </div>
       </div>
 
-      {/* controls */}
       <div className="flex items-center gap-3 border-t border-[#E5EAF0] px-3 py-2.5">
         <button
           type="button"
@@ -483,27 +478,19 @@ const HowItWorks = () => {
           </div>
         </div>
 
-        {/* Bottom CTA */}
+        {/* Bottom CTA (Button Removed, Content Adjusted) */}
         <div className="mx-auto mt-8 max-w-4xl rounded-2xl border border-[#CBEFF2] bg-[#E9F9FA]/90 px-5 py-4 sm:px-6">
-          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:gap-4 sm:text-left">
-              <span className="flex items-center gap-2.5">
-                <TargetIcon />
-                <span className="text-lg font-extrabold text-[#0F172A]">That&apos;s it!</span>
-              </span>
-              <span className="hidden h-7 w-px bg-[#C7E6EA] sm:block" aria-hidden="true" />
-              <p className="max-w-md text-sm leading-6 text-[#475569]">
-                Set up once and manage your entire workforce from a single platform.
-              </p>
-            </div>
-
-            <Link
-              to="/book-a-demo"
-              className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0CA6B7] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#0CA6B7]/25 transition-colors hover:bg-[#098C9B] sm:w-auto"
-            >
-              Book a Demo
-              <ArrowRight size={16} />
-            </Link>
+          <div className="flex flex-col items-center justify-center gap-3 text-center sm:flex-row sm:gap-4 sm:text-left">
+            <span className="flex items-center gap-2.5">
+              <TargetIcon />
+              <span className="text-lg font-extrabold text-[#0F172A]">That&apos;s it!</span>
+            </span>
+            
+            <span className="hidden h-7 w-px bg-[#C7E6EA] sm:block" aria-hidden="true" />
+            
+            <p className="max-w-xl text-sm leading-6 text-[#475569]">
+              Set up once and manage your entire workforce from a single platform. Ready to get started?
+            </p>
           </div>
         </div>
       </div>
